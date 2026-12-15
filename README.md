@@ -4,13 +4,28 @@
 
 思路：Shadowrocket 原生不支持 `geosite:xxx` 标签语法。先用 `v2dat` 把 [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) 的 `geosite` 标签解包成纯域名列表，再转成 Shadowrocket 规则集与配置文件，功能等价。
 
-原始 Xray 规则原样保存在 [`v2rayn.json`](v2rayn.json)。
+原始 Xray 规则原样保存在 [`v2rayn.json`](v2rayn.json)，包好 `routing` 可直接粘贴到 v2rayN 的是 [`v2rayn-custom.json`](v2rayn-custom.json)。
+
+## 直接用的链接
+
+| 客户端 | 用哪个 | 链接 |
+|---|---|---|
+| **Shadowrocket**（推荐） | 主配置，远程引用规则集，上游更新自动生效 | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/shadowrocket.conf` |
+| Shadowrocket（离线兜底） | 全量内联配置，下载后用 App 打开导入 | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/shadowrocket-inline.conf` |
+| **v2rayN** | 自定义配置（`{"routing":{"rules":[…]}}`，复制整段粘贴） | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/v2rayn-custom.json` |
+| v2rayN（原样存档） | 原始 rules 数组，不直接粘 | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/v2rayn.json` |
+
+- 仓库国内访问不稳时，把上表链接里 `https://raw.githubusercontent.com/w243420707/proxy-rules/main/` 换成 `https://cdn.jsdelivr.net/gh/w243420707/proxy-rules@main/`（CDN 缓存可能有延迟）。
+- 怎么用：
+  - **Shadowrocket**：配置 → 添加配置 → 从 URL 下载 → 粘贴主配置链接 → 使用配置（节点需在 App 里自行添加/订阅，配置不含节点）。
+  - **v2rayN**：浏览器打开 `v2rayn-custom.json` 链接 → 全选复制 → v2rayN「设置 → 路由设置 → 高级功能 → 自定义配置」→ 粘贴保存。依赖 v2rayN 自带的 `geosite.dat` / `geoip.dat`，在路由设置里更新一次 geo 文件即可。
 
 ## 文件说明
 
 | 路径 | 说明 |
 |---|---|
 | `v2rayn.json` | 原始 Xray / V2RayN 路由规则数组（原样保存） |
+| `v2rayn-custom.json` | 同一份规则包上 `{"routing":{"rules":[…]}}`，可直接粘贴进 v2rayN 自定义配置 |
 | `shadowrocket/shadowrocket.conf` | **主配置（推荐）**：`[General]` + `[Rule]`，规则集用 `RULE-SET` 远程引用本仓库 `rules/*.list` |
 | `shadowrocket/shadowrocket-inline.conf` | **全量内联版**：所有域名直接写进 `[Rule]`，不依赖 GitHub raw，导入即用 |
 | `shadowrocket/rules/private.list` | `geosite:private` → `DOMAIN-SUFFIX` / `DOMAIN` |
@@ -119,5 +134,6 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.1**（2026-12-15）：README 顶部新增「直接用的链接」区块，分别给出 Shadowrocket 主配置、内联兜底、jsDelivr 镜像与 v2rayN 自定义配置链接；新增 `v2rayn-custom.json`（包好 `routing` 可直接粘贴到 v2rayN）。
 - **v1.0.0**（2026-12-15）：首次发布。用 v2dat 导出 `geosite:private`、`geosite:cn`、`geosite:category-ads-all`、`geosite:category-ai-!cn` 与 `geoip:private`，生成 Shadowrocket 远程规则集主配置与全量内联配置；原 Xray 规则保存为 `v2rayn.json`。
 <!-- CHANGELOG:END -->
