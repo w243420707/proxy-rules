@@ -67,7 +67,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">验收清单 · v1.0.0</div>
+    <div class="kicker">验收清单 · v1.0.4</div>
     <h1>上线后照着勾完即可</h1>
     <p class="lead">先确认仓库文件可访问，再按「远程版 → 功能自测 → 内联兜底 → 自动更新」四步验收。</p>
   </header>
@@ -88,14 +88,15 @@
     <h2><span class="stepno">1</span>仓库文件可访问</h2>
     <p class="hint">浏览器或命令行打开下面 5 个链接，都应返回正常内容（HTTP 200，不是 404）。</p>
     <label class="item"><input type="checkbox"><span class="body">主配置可访问<small><code>https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/shadowrocket.conf</code></small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">4 个规则集可访问<small><code>…/shadowrocket/rules/private.list</code> · <code>cn.list</code> · <code>ads.list</code> · <code>ai.list</code></small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">5 个规则集可访问<small><code>…/shadowrocket/rules/</code> 下：<code>private.list</code> · <code>private-ip.list</code> · <code>cn.list</code> · <code>ads.list</code> · <code>ai.list</code></small></span></label>
     <label class="item"><input type="checkbox"><span class="body">内联版可下载<small><code>…/shadowrocket/shadowrocket-inline.conf</code></small></span></label>
   </section>
 
   <section class="card">
     <h2><span class="stepno">2</span>导入远程版配置（推荐）</h2>
     <label class="item"><input type="checkbox"><span class="body">Shadowrocket → 配置 → 添加配置 → 从 URL 下载<small>填入主配置链接；下载完成后点「使用配置」并开启连接。</small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">配置里能看到规则集行<small>打开该配置，应看到 4 条 <code>RULE-SET</code>、<code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,PROXY</code>。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">规则页只显示 8 行<small>应看到 5 条 <code>RULE-SET</code>（private / private-ip / cn / ads / ai）、<code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,PROXY</code>。原来铺开的 18 条内网 IP-CIDR 已收进 <code>private-ip.list</code>，不再单独占 18 行。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">更新已有配置生效<small>配置 → 该配置右侧 <code>i</code> → 更新规则集（或删除重新从 URL 下载）。</small></span></label>
   </section>
 
   <section class="card">
@@ -104,7 +105,7 @@
       <thead><tr><th>测试目标</th><th>操作</th><th>期望命中</th></tr></thead>
       <tbody>
         <tr><td>国内域名</td><td>打开 <code>baidu.com</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>cn.list</code></td></tr>
-        <tr><td>内网 IP</td><td>访问路由器后台 <code>192.168.1.1</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>IP-CIDR,192.168.0.0/16</code></td></tr>
+        <tr><td>内网 IP</td><td>访问路由器后台 <code>192.168.1.1</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>IP-CIDR,192.168.0.0/16</code>（来自 <code>private-ip.list</code>）</td></tr>
         <tr><td>内网域名</td><td>访问 <code>localhost</code> 或 <code>router.asus.com</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>private.list</code></td></tr>
         <tr><td>广告域名</td><td>打开 <code>doubleclick.net</code></td><td><span class="tag t-reject">REJECT</span> 命中 <code>ads.list</code></td></tr>
         <tr><td>AI 服务</td><td>打开 <code>chatgpt.com</code> / <code>claude.ai</code></td><td><span class="tag t-proxy">PROXY</span> 命中 <code>ai.list</code></td></tr>
@@ -130,7 +131,8 @@
   <section class="card">
     <h2><span class="stepno">6</span>收尾确认</h2>
     <label class="item"><input type="checkbox"><span class="body"><code>v2rayn.json</code> 与最初贴的那段 Xray 规则完全一致<small>原始规则已原样存档，可随时对照或回填到 V2RayN。</small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">README 统计数字与实际一致（132 / 6849 / 918 / 238 / 18）<small>可在仓库首页对照「统计」一节。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">README 统计数字与实际一致（132 / 18 / 6849 / 918 / 238）<small>private / private-ip / cn / ads / ai，可在仓库首页对照「统计」一节。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">v2rayN 用 <code>v2rayn-rules.json</code> 导入，10 条规则中文别名齐全<small>路由设置 → 导入规则 → 从剪贴板；别名不再空白，出站为内置 proxy/direct/block。</small></span></label>
   </section>
 
   <footer>proxy-rules · 勾选状态保存在本机浏览器</footer>
@@ -140,7 +142,7 @@
     var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]'));
     var bar = document.getElementById('bar');
     var pct = document.getElementById('pct');
-    var KEY = 'proxy-rules-checklist-v1';
+    var KEY = 'proxy-rules-checklist-v104';
     function render() {
       var done = boxes.filter(function (b) { return b.checked; }).length;
       var p = boxes.length ? Math.round(done * 100 / boxes.length) : 0;
