@@ -13,7 +13,8 @@
    - regexp:xxx      -> Shadowrocket 不支持正则域名规则，丢弃并写进说明
 4. 生成：
    - shadowrocket/rules/{private,cn,ads,ai}.list   RULE-SET 规则集（行内不带策略）
-   - shadowrocket/shadowrocket.conf                主配置（远程引用上面 4 个规则集）
+   - shadowrocket/rules/private-ip.list            geoip:private 的 IP-CIDR 规则集
+   - shadowrocket/shadowrocket.conf                主配置（远程引用上面 5 个规则集）
    - shadowrocket/shadowrocket-inline.conf         全量内联版（不依赖远程，直接导入）
    - README.md 内 STATS 区块
 
@@ -197,6 +198,16 @@ def render_list(tag: str, name: str, rules: list[tuple[str, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_ip_list(rules: list[tuple[str, str]]) -> str:
+    lines = [
+        "# NAME: private-ip",
+        "# SOURCE: geoip:private @ v2fly/geoip geoip.dat (v2dat 导出)",
+        f"# TOTAL: {len(rules)}",
+    ]
+    lines += [f"{rtype},{cidr},no-resolve" for rtype, cidr in rules]
+    return "\n".join(lines) + "\n"
+
+
 def geoip_lines(rules: list[tuple[str, str]], policy: str) -> list[str]:
     return [f"{rtype},{cidr},{policy},no-resolve" for rtype, cidr in rules]
 
@@ -215,9 +226,7 @@ def render_conf_remote(
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/private.list,DIRECT",
         "",
         f"# ③ geoip:private → direct（内网 IP 直连，{len(geoip_rules)} 段）",
-    ]
-    L += geoip_lines(geoip_rules, "DIRECT")
-    L += [
+        f"RULE-SET,{RAW_BASE}/shadowrocket/rules/private-ip.list,DIRECT",
         "",
         f"# ④ geosite:cn → direct（国内域名直连，{stats['cn']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/cn.list,DIRECT",
@@ -296,6 +305,7 @@ def render_stats(
 ) -> str:
     rows = [
         ("private.list", "geosite:private", stats["private"], "DIRECT"),
+        ("private-ip.list", "geoip:private", geoip_count, "DIRECT"),
         ("cn.list", "geosite:cn", stats["cn"], "DIRECT"),
         ("ads.list", "geosite:category-ads-all", stats["ads"], "REJECT"),
         ("ai.list", "geosite:category-ai-!cn", stats["ai"], "PROXY"),
@@ -306,7 +316,6 @@ def render_stats(
     ]
     L += [f"| `{f}` | `{src}` | {n} | `{pol}` |" for f, src, n, pol in rows]
     L += [
-        f"| 内联 IP-CIDR / IP-CIDR6 | `geoip:private` | {geoip_count} | `DIRECT` |",
         "| 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |",
         "",
         f"- 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `{geosite_tag}`；`v2fly/geoip` `geoip.dat` @ `{geoip_tag}`",
@@ -384,6 +393,7 @@ def main() -> None:
     contents: dict[Path, str] = {}
     for tag, name, _policy in GEOSITE_TAGS:
         contents[RULES_DIR / f"{name}.list"] = render_list(tag, name, geosite_rules[name])
+    contents[RULES_DIR / "private-ip.list"] = render_ip_list(geoip_rules)
     contents[CONF_REMOTE] = render_conf_remote(geoip_rules, stats, all_regexps)
     contents[CONF_INLINE] = render_conf_inline(geosite_rules, geoip_rules, all_regexps)
 
@@ -418,7 +428,7 @@ def main() -> None:
     log("生成完成：")
     for name in ("private", "cn", "ads", "ai"):
         log(f"  {name}.list: {stats[name]} 条")
-    log(f"  geoip:private: {len(geoip_rules)} 段")
+    log(f"  private-ip.list: {len(geoip_rules)} 段")
     log(f"  丢弃 regexp: {len(all_regexps)} 条")
     log(f"  变化文件数: {changed}")
 

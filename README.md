@@ -31,6 +31,7 @@
 | `shadowrocket/shadowrocket.conf` | **主配置（推荐）**：`[General]` + `[Rule]`，规则集用 `RULE-SET` 远程引用本仓库 `rules/*.list` |
 | `shadowrocket/shadowrocket-inline.conf` | **全量内联版**：所有域名直接写进 `[Rule]`，不依赖 GitHub raw，导入即用 |
 | `shadowrocket/rules/private.list` | `geosite:private` → `DOMAIN-SUFFIX` / `DOMAIN` |
+| `shadowrocket/rules/private-ip.list` | `geoip:private` → 18 条 `IP-CIDR` / `IP-CIDR6`（带 `no-resolve`） |
 | `shadowrocket/rules/cn.list` | `geosite:cn` → `DOMAIN-SUFFIX` / `DOMAIN` |
 | `shadowrocket/rules/ads.list` | `geosite:category-ads-all` → `DOMAIN-SUFFIX` / `DOMAIN` |
 | `shadowrocket/rules/ai.list` | `geosite:category-ai-!cn` → `DOMAIN-SUFFIX` / `DOMAIN` |
@@ -44,7 +45,7 @@
 |---|---|---|
 | 1 | `port=443, network=udp` → `block` | `AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT` |
 | 2 | `geosite:private` → `direct` | `RULE-SET,…/private.list,DIRECT` |
-| 3 | `geoip:private` → `direct` | 18 条 `IP-CIDR` / `IP-CIDR6` + `no-resolve` |
+| 3 | `geoip:private` → `direct` | `RULE-SET,…/private-ip.list,DIRECT`（18 条 `IP-CIDR` / `IP-CIDR6`，均带 `no-resolve`） |
 | 4 | `geosite:cn` → `direct` | `RULE-SET,…/cn.list,DIRECT` |
 | 5 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT,no-resolve`（Shadowrocket 内置 GeoIP 库；域名不解析后套 GEOIP） |
 | 6 | `geosite:category-ads-all` → `block` | `RULE-SET,…/ads.list,REJECT` |
@@ -123,10 +124,10 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 | 规则集 | 来源标签 | 条目数 | 策略 |
 |---|---|---:|---|
 | `private.list` | `geosite:private` | 132 | `DIRECT` |
+| `private-ip.list` | `geoip:private` | 18 | `DIRECT` |
 | `cn.list` | `geosite:cn` | 6849 | `DIRECT` |
 | `ads.list` | `geosite:category-ads-all` | 918 | `REJECT` |
 | `ai.list` | `geosite:category-ai-!cn` | 238 | `PROXY` |
-| 内联 IP-CIDR / IP-CIDR6 | `geoip:private` | 18 | `DIRECT` |
 | 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |
 
 - 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261215004532`；`v2fly/geoip` `geoip.dat` @ `202612050636`
@@ -136,6 +137,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.4**（2026-12-15）：`geoip:private` 的 18 条 `IP-CIDR`/`IP-CIDR6` 从主配置内联挪到独立规则集 `shadowrocket/rules/private-ip.list`，主配置改为 `RULE-SET,…/private-ip.list,DIRECT` 引用；规则行为不变，Shadowrocket 规则页从 25 行收成 8 行（每个规则集一行，URL 末尾即文件名）。`shadowrocket-inline.conf` 保持全量内联不变。
 - **v1.0.3**（2026-12-15）：新增 `v2rayn-rules.json`：v2rayN「路由设置 → 导入规则」原生格式，每条规则补上中文别名 `remarks` 与 `enabled`，出站统一为内置 `proxy`/`direct`/`block`（原 `4726490586660054919-proxy-de-admin` 在别的机器上不存在会警告）；README 补 v2rayN 导入步骤。
 - **v1.0.2**（2026-12-15）：`GEOIP,CN,DIRECT` 改为 `GEOIP,CN,DIRECT,no-resolve`，避免域名连接被解析结果误判为国内 IP 而直连（如 GitHub 连接显示 DIRECT）；与 Xray 默认 `domainStrategy: AsIs` 语义对齐。
 - **v1.0.1**（2026-12-15）：README 顶部新增「直接用的链接」区块，分别给出 Shadowrocket 主配置、内联兜底、jsDelivr 镜像与 v2rayN 自定义配置链接；新增 `v2rayn-custom.json`（包好 `routing` 可直接粘贴到 v2rayN）。
