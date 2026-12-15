@@ -4,7 +4,7 @@
 
 思路：Shadowrocket 原生不支持 `geosite:xxx` 标签语法。先用 `v2dat` 把 [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) 的 `geosite` 标签解包成纯域名列表，再转成 Shadowrocket 规则集与配置文件，功能等价。
 
-原始 Xray 规则原样保存在 [`v2rayn.json`](v2rayn.json)，包好 `routing` 可直接粘贴到 v2rayN 的是 [`v2rayn-custom.json`](v2rayn-custom.json)。
+原始 Xray 规则原样保存在 [`v2rayn.json`](v2rayn.json)；给 v2rayN 用的有两份：带中文别名的 [`v2rayn-rules.json`](v2rayn-rules.json)（路由设置 → 导入规则），和包好 `routing` 可直接粘贴的 [`v2rayn-custom.json`](v2rayn-custom.json)（自定义配置）。
 
 ## 直接用的链接
 
@@ -12,19 +12,21 @@
 |---|---|---|
 | **Shadowrocket**（推荐） | 主配置，远程引用规则集，上游更新自动生效 | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/shadowrocket.conf` |
 | Shadowrocket（离线兜底） | 全量内联配置，下载后用 App 打开导入 | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/shadowrocket-inline.conf` |
-| **v2rayN** | 自定义配置（`{"routing":{"rules":[…]}}`，复制整段粘贴） | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/v2rayn-custom.json` |
-| v2rayN（原样存档） | 原始 rules 数组，不直接粘 | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/v2rayn.json` |
+| **v2rayN**（推荐） | 路由规则数组，带别名（路由设置 → 导入规则 → 从剪贴板） | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/v2rayn-rules.json` |
+| v2rayN（自定义配置） | `{"routing":{"rules":[…]}}`，整段粘贴到高级功能 | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/v2rayn-custom.json` |
+| v2rayN（原样存档） | 原始 rules 数组，无别名，不直接粘 | `https://raw.githubusercontent.com/w243420707/proxy-rules/main/v2rayn.json` |
 
 - 仓库国内访问不稳时，把上表链接里 `https://raw.githubusercontent.com/w243420707/proxy-rules/main/` 换成 `https://cdn.jsdelivr.net/gh/w243420707/proxy-rules@main/`（CDN 缓存可能有延迟）。
 - 怎么用：
   - **Shadowrocket**：配置 → 添加配置 → 从 URL 下载 → 粘贴主配置链接 → 使用配置（节点需在 App 里自行添加/订阅，配置不含节点）。
-  - **v2rayN**：浏览器打开 `v2rayn-custom.json` 链接 → 全选复制 → v2rayN「设置 → 路由设置 → 高级功能 → 自定义配置」→ 粘贴保存。依赖 v2rayN 自带的 `geosite.dat` / `geoip.dat`，在路由设置里更新一次 geo 文件即可。
+  - **v2rayN**：浏览器打开 `v2rayn-rules.json` 链接 → 全选复制 → v2rayN「路由设置 → 导入规则 → 从剪贴板」→ 选「替换」或「追加」。带中文别名，出站用 v2rayN 内置的 `proxy` / `direct` / `block`。依赖 v2rayN 自带的 `geosite.dat` / `geoip.dat`，在路由设置里更新一次 geo 文件即可。（也可以走「路由设置 → 高级功能 → 自定义配置」，粘贴 `v2rayn-custom.json` 整段；这种方式规则不在界面里显示、没有别名。）
 
 ## 文件说明
 
 | 路径 | 说明 |
 |---|---|
 | `v2rayn.json` | 原始 Xray / V2RayN 路由规则数组（原样保存） |
+| `v2rayn-rules.json` | v2rayN 路由设置可直接导入的规则数组（补了中文别名 `remarks`、`enabled`，出站统一为内置 `proxy`/`direct`/`block`） |
 | `v2rayn-custom.json` | 同一份规则包上 `{"routing":{"rules":[…]}}`，可直接粘贴进 v2rayN 自定义配置 |
 | `shadowrocket/shadowrocket.conf` | **主配置（推荐）**：`[General]` + `[Rule]`，规则集用 `RULE-SET` 远程引用本仓库 `rules/*.list` |
 | `shadowrocket/shadowrocket-inline.conf` | **全量内联版**：所有域名直接写进 `[Rule]`，不依赖 GitHub raw，导入即用 |
@@ -134,6 +136,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.3**（2026-12-15）：新增 `v2rayn-rules.json`：v2rayN「路由设置 → 导入规则」原生格式，每条规则补上中文别名 `remarks` 与 `enabled`，出站统一为内置 `proxy`/`direct`/`block`（原 `4726490586660054919-proxy-de-admin` 在别的机器上不存在会警告）；README 补 v2rayN 导入步骤。
 - **v1.0.2**（2026-12-15）：`GEOIP,CN,DIRECT` 改为 `GEOIP,CN,DIRECT,no-resolve`，避免域名连接被解析结果误判为国内 IP 而直连（如 GitHub 连接显示 DIRECT）；与 Xray 默认 `domainStrategy: AsIs` 语义对齐。
 - **v1.0.1**（2026-12-15）：README 顶部新增「直接用的链接」区块，分别给出 Shadowrocket 主配置、内联兜底、jsDelivr 镜像与 v2rayN 自定义配置链接；新增 `v2rayn-custom.json`（包好 `routing` 可直接粘贴到 v2rayN）。
 - **v1.0.0**（2026-12-15）：首次发布。用 v2dat 导出 `geosite:private`、`geosite:cn`、`geosite:category-ads-all`、`geosite:category-ai-!cn` 与 `geoip:private`，生成 Shadowrocket 远程规则集主配置与全量内联配置；原 Xray 规则保存为 `v2rayn.json`。

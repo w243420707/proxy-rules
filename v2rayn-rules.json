@@ -1,0 +1,90 @@
+[
+  {
+    "enabled": true,
+    "remarks": "拦截 QUIC（UDP 443）",
+    "type": "field",
+    "port": "443",
+    "network": "udp",
+    "outboundTag": "block"
+  },
+  {
+    "enabled": true,
+    "remarks": "内网域名直连",
+    "type": "field",
+    "domain": [
+      "geosite:private"
+    ],
+    "outboundTag": "direct"
+  },
+  {
+    "enabled": true,
+    "remarks": "内网 IP 直连",
+    "type": "field",
+    "ip": [
+      "geoip:private"
+    ],
+    "outboundTag": "direct"
+  },
+  {
+    "enabled": true,
+    "remarks": "国内域名直连",
+    "type": "field",
+    "domain": [
+      "geosite:cn"
+    ],
+    "outboundTag": "direct"
+  },
+  {
+    "enabled": true,
+    "remarks": "国内 IP 直连",
+    "type": "field",
+    "ip": [
+      "geoip:cn"
+    ],
+    "outboundTag": "direct"
+  },
+  {
+    "enabled": true,
+    "remarks": "拦截广告域名",
+    "type": "field",
+    "domain": [
+      "geosite:category-ads-all"
+    ],
+    "outboundTag": "block"
+  },
+  {
+    "enabled": true,
+    "remarks": "AI 服务走代理",
+    "type": "field",
+    "domain": [
+      "geosite:category-ai-!cn"
+    ],
+    "outboundTag": "proxy"
+  },
+  {
+    "enabled": true,
+    "remarks": "其余流量走代理（兜底）",
+    "type": "field",
+    "port": "0-65535",
+    "outboundTag": "proxy"
+  },
+  {
+    "enabled": true,
+    "remarks": "DNS 入站直连（v2rayN 无对应，可删）",
+    "type": "field",
+    "inboundTag": [
+      "direct-dns-1",
+      "direct-dns-2"
+    ],
+    "outboundTag": "direct"
+  },
+  {
+    "enabled": true,
+    "remarks": "DNS 模块入站走代理（v2rayN 无对应，可删）",
+    "type": "field",
+    "inboundTag": [
+      "dns-module"
+    ],
+    "outboundTag": "proxy"
+  }
+]
