@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日常代理关键词 · 实施计划</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--fg:#e8ecf2;--muted:#9aa4b2;--accent:#6ea8fe;--warn:#f2c14e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  main{max-width:960px;margin:0 auto;padding:36px 24px 60px}
+  .kicker{color:var(--accent);letter-spacing:.08em;font-size:12px;text-transform:uppercase}
+  h1{margin:6px 0 4px;font-size:25px;font-weight:650}
+  .lead{color:var(--muted);margin:0 0 24px}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .step .n{font-size:12px;color:var(--accent);font-weight:600}
+  .step h3{margin:4px 0 6px;font-size:14px}
+  .step p{margin:0;color:var(--muted);font-size:12.5px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:15px}
+  pre{background:#0b0d12;border:1px solid var(--line);border-radius:8px;padding:12px;margin:0 0 8px;overflow:auto;font-size:12px;line-height:1.6;color:#d7e2f2}
+  code{background:#0b0d12;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500}
+  .note{padding:12px 14px;border-left:3px solid var(--warn);background:rgba(242,193,78,.07);border-radius:0 8px 8px 0;color:#e9dfc2;font-size:13px}
+  @media(max-width:820px){.flow{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">proxy-rules · 实施计划</div>
+  <h1>调整「日常代理」关键词</h1>
+  <p class="lead">只改「日常代理」的节点筛选正则，AI分组、规则条目、更新逻辑均不动。</p>
+
+  <div class="flow">
+    <div class="step"><div class="n">01</div><h3>改筛选词</h3><p>日常代理从“除信息节点外全部”改为：名称命中指定关键词才进组。</p></div>
+    <div class="step"><div class="n">02</div><h3>保留排除信息节点</h3><p>命中关键词但仍含“剩余/到期/流量”等字样的提示节点不进组。</p></div>
+    <div class="step"><div class="n">03</div><h3>重新生成</h3><p>两份 Shadowrocket 配置同步；校验远程展开与内联版逐条一致。</p></div>
+    <div class="step"><div class="n">04</div><h3>更新文档</h3><p>README、版本号、验收清单、Changelog 同步并推送。</p></div>
+  </div>
+
+  <div class="card">
+    <h2>新的「日常代理」正则</h2>
+    <pre>日常代理 = url-test,policy-regex-filter=(?i)(?=.*(美国|新加坡|英国|德国|(?&lt;[!a-z])de(?![a-z])|(?&lt;[!a-z])us(?![a-z])|admin))^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$,interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204</pre>
+    <table>
+      <tr><th>规则</th><th>说明</th></tr>
+      <tr><td>关键词</td><td><code>美国</code> <code>新加坡</code> <code>英国</code> <code>德国</code> <code>admin</code>，以及独立英文词 <code>DE</code> / <code>US</code>（忽略大小写，前后不能紧挨其他英文字母）。</td></tr>
+      <tr><td>信息节点</td><td>仍排除含 剩余 / 到期 / 流量 / 套餐 / 官网 / 重置 / expire / traffic 的节点。</td></tr>
+      <tr><td>不变项</td><td>AI分组（不含 admin）、所有分流规则、测速参数（600 秒 / 超时 5 秒 / 容差 50）均不动。</td></tr>
+    </table>
+  </div>
+
+  <div class="note">影响：不在这些关键词里的节点（例如香港、日本）不再进入「日常代理」，兜底流量会只在命中的节点里自动选最低延迟；AI分组行为不变。</div>
+</main>
+</body>
+</html>

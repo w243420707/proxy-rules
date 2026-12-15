@@ -79,16 +79,22 @@ private-ip-answer = true
 PROXY_GROUP_NAME = "日常代理"
 AI_GROUP_NAME = "AI分组"
 
+# 日常代理按关键词筛节点：美国 / 新加坡 / 英国 / 德国 / admin，或独立英文词 DE / US；
+# 仍排除订阅里的流量/到期提示类信息节点。
+PROXY_GROUP_FILTER = (
+    r"(?i)(?=.*(美国|新加坡|英国|德国|(?<![a-z])de(?![a-z])|(?<![a-z])us(?![a-z])|admin))"
+    r"^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$"
+)
+
 # AI 分组：只收名字命中这些关键词的节点，再在组内 url-test 自动选延迟最低。
 # `de` / `us` 前后限制为非英文字母，避免误伤 node / plus 这类单词；`(?i)` 忽略大小写。
 AI_GROUP_FILTER = r"(?i)(美国|新加坡|英国|德国|(?<![a-z])de(?![a-z])|(?<![a-z])us(?![a-z]))"
 
 # Shadowrocket 代理分组：url-test 自动选延迟最低的节点。
-# 用 policy-regex-filter 排除订阅里的流量/到期提示类信息节点（走 ^((?!(A|B)).)*$ 排除写法）。
 PROXY_GROUP = f"""\
 [Proxy Group]
-# {PROXY_GROUP_NAME}：全部可用节点自动测速，选延迟最低（排除 剩余/到期/流量 等信息节点）
-{PROXY_GROUP_NAME} = url-test,policy-regex-filter=^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$,interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
+# {PROXY_GROUP_NAME}：名称含 美国/新加坡/英国/德国/admin 或独立 DE/US 的节点（排除 剩余/到期/流量 等提示节点），组内选延迟最低
+{PROXY_GROUP_NAME} = url-test,policy-regex-filter={PROXY_GROUP_FILTER},interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
 # {AI_GROUP_NAME}：仅名称含 美国/新加坡/英国/德国 或独立 DE/US 的节点，组内自动测速选最低
 {AI_GROUP_NAME} = url-test,policy-regex-filter={AI_GROUP_FILTER},interval=600,timeout=5,tolerance=60,url=http://www.gstatic.com/generate_204
 """

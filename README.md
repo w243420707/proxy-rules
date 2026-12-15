@@ -70,14 +70,13 @@
 
 ```ini
 [Proxy Group]
-日常代理 = url-test,policy-regex-filter=^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$,interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
+日常代理 = url-test,policy-regex-filter=(?i)(?=.*(美国|新加坡|英国|德国|(?<![a-z])de(?![a-z])|(?<![a-z])us(?![a-z])|admin))^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$,interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
 AI分组 = url-test,policy-regex-filter=(?i)(美国|新加坡|英国|德国|(?<![a-z])de(?![a-z])|(?<![a-z])us(?![a-z])),interval=600,timeout=5,tolerance=60,url=http://www.gstatic.com/generate_204
 ```
 
-- `日常代理`：`url-test`，每 600 秒通过 `http://www.gstatic.com/generate_204` 测速一次，自动选延迟最低的节点（5 秒超时，切换容忍 50）。`FINAL,日常代理` 让兜底流量走它。
+- `日常代理`：`url-test`，只收名称命中 `美国`、`新加坡`、`英国`、`德国`、`admin`，或作为独立英文词出现的 `DE` / `US`（忽略大小写，前后不能紧挨其他英文字母）的节点；仍排除名称含「剩余 / 到期 / 流量 / 套餐 / 官网 / 重置 / expire / traffic」的提示节点。每 600 秒通过 `http://www.gstatic.com/generate_204` 测速一次，自动选延迟最低的节点（5 秒超时，切换容忍 50）。`FINAL,日常代理` 让兜底流量走它。
 - `AI分组`：`url-test`，只收名称命中 `美国`、`新加坡`、`英国`、`德国`，或作为独立英文词出现的 `DE` / `US`（忽略大小写，前后不能紧挨其他英文字母）的节点；在组内每 600 秒测速一次，自动选延迟最低（切换容忍 60）。第 ⑦ 条 `ai.list` 的 AI 流量走它。
-- `日常代理` 成员是**除信息节点外的全部节点**（正则排除名称含「剩余 / 到期 / 流量 / 套餐 / 官网 / 重置 / expire / traffic」的节点）。想让某个正常节点也进组但名字含这些词，改 `policy-regex-filter` 即可。
-- `AI分组` 成员完全由关键词决定，订阅新增或改名后自动重新匹配；如果组内为空，说明订阅里没有名字命中这些关键词的节点，补关键词即可。
+- 两个分组的成员完全由关键词决定，订阅新增或改名后自动重新匹配；如果某个组为空，说明订阅里没有名字命中该组关键词的节点，补关键词即可。
 - Shadowrocket 的 `url-test` 分组不能在 App 内手动勾选成员；想手动挑节点，把 `url-test` 换成 `select`，保存后到「代理分组 → 对应分组」里选择。
 - 节点很多时测速略耗电，把 `interval` 调大（单位秒）；手动选择可能被重新下载仓库配置覆盖。
 
@@ -153,6 +152,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.7**（2026-12-15）：「日常代理」由“除提示节点外全部节点”改为按关键词筛选：名称含 美国 / 新加坡 / 英国 / 德国 / admin，或独立英文词 DE / US（忽略大小写，前后非英文字母），仍排除 剩余/到期/流量 等提示节点；AI分组与所有分流规则、测速参数不变。
 - **v1.0.6**（2026-12-15）：新增 `[Proxy Group]`「AI分组」（`url-test`，`policy-regex-filter` 只收名称含 美国/新加坡/英国/德国 或独立英文词 DE/US 的节点，组内每 600 秒测速自动选延迟最低）；第 ⑦ 条 `ai.list` 策略由 `PROXY` 改为 `AI分组`，主配置与内联版同步生成，其余规则与「日常代理」不变。
 - **v1.0.5**（2026-12-15）：新增 `[Proxy Group]` 代理分组「日常代理」（`url-test`，正则排除信息节点，每 600 秒测速自动选延迟最低），主配置与内联版兜底规则由 `FINAL,PROXY` 改为 `FINAL,日常代理`；AI 那条仍走 `PROXY` 不变。`build.py` 同步生成分组，README 补分组说明与调整方法。
 - **v1.0.4**（2026-12-15）：`geoip:private` 的 18 条 `IP-CIDR`/`IP-CIDR6` 从主配置内联挪到独立规则集 `shadowrocket/rules/private-ip.list`，主配置改为 `RULE-SET,…/private-ip.list,DIRECT` 引用；规则行为不变，Shadowrocket 规则页从 25 行收成 8 行（每个规则集一行，URL 末尾即文件名）。`shadowrocket-inline.conf` 保持全量内联不变。
