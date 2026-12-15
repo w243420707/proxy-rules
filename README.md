@@ -44,7 +44,7 @@
 | 2 | `geosite:private` → `direct` | `RULE-SET,…/private.list,DIRECT` |
 | 3 | `geoip:private` → `direct` | 18 条 `IP-CIDR` / `IP-CIDR6` + `no-resolve` |
 | 4 | `geosite:cn` → `direct` | `RULE-SET,…/cn.list,DIRECT` |
-| 5 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT`（Shadowrocket 内置 GeoIP 库） |
+| 5 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT,no-resolve`（Shadowrocket 内置 GeoIP 库；域名不解析后套 GEOIP） |
 | 6 | `geosite:category-ads-all` → `block` | `RULE-SET,…/ads.list,REJECT` |
 | 7 | `geosite:category-ai-!cn` → `4726490586660054919-proxy-de-admin` | `RULE-SET,…/ai.list,PROXY` |
 | 8 | `port=0-65535` → `proxy` | `FINAL,PROXY` |
@@ -88,7 +88,7 @@ RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowroc
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/ai.list,PROXY
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/cn.list,DIRECT
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/private.list,DIRECT
-GEOIP,CN,DIRECT
+GEOIP,CN,DIRECT,no-resolve
 FINAL,PROXY
 ```
 
@@ -97,7 +97,7 @@ FINAL,PROXY
 - **inboundTag 两条**：是 Xray 内置 DNS 模块的分流（`direct-dns-1/2` 直连解析、`dns-module` 走代理解析）。Shadowrocket 没有入站标签概念，DNS 行为由 `[General]` 的 `dns-server`（国内 DoH 直连解析）与 `fallback-dns-server` 控制，因此不生成对应规则。
 - **regexp 条目**：Shadowrocket 不支持正则域名规则，全部丢弃，条数和内容写在生成配置的末尾注释里。
 - **`4726490586660054919-proxy-de-admin`**：原规则里是特定出站，这里映射为 Shadowrocket 内置 `PROXY` 策略（即当前所选节点）。如需单独选节点，在 App 里把 `ai.list` 那行的 `PROXY` 换成自己的策略组名即可。
-- **geoip:cn**：使用 Shadowrocket 内置 GeoIP 库（`GEOIP,CN`），不展开成 CIDR 列表。
+- **geoip:cn**：使用 Shadowrocket 内置 GeoIP 库（`GEOIP,CN,DIRECT,no-resolve`），不展开成 CIDR 列表。带 `no-resolve` 是为了域名连接不被本地解析结果误判：原 Xray 未设 `domainStrategy`（默认 AsIs），域名不会先解析再套 `geoip:cn`；不加的话国内 DoH 解析 GitHub 等海外域名时，解析结果可能被判成 CN 而直连。
 - `bypass-system`、`skip-proxy`、`tun-excluded-routes`、DNS 等 `[General]` 项是通用默认值，可按自己习惯调整。
 
 ## 数据更新
@@ -125,7 +125,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 | `ads.list` | `geosite:category-ads-all` | 918 | `REJECT` |
 | `ai.list` | `geosite:category-ai-!cn` | 238 | `PROXY` |
 | 内联 IP-CIDR / IP-CIDR6 | `geoip:private` | 18 | `DIRECT` |
-| 内置 `GEOIP,CN` | `geoip:cn` | — | `DIRECT` |
+| 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |
 
 - 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261215004532`；`v2fly/geoip` `geoip.dat` @ `202612050636`
 - 被丢弃的 regexp 条目：6 条（Shadowrocket 不支持正则域名规则）
@@ -134,6 +134,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.2**（2026-12-15）：`GEOIP,CN,DIRECT` 改为 `GEOIP,CN,DIRECT,no-resolve`，避免域名连接被解析结果误判为国内 IP 而直连（如 GitHub 连接显示 DIRECT）；与 Xray 默认 `domainStrategy: AsIs` 语义对齐。
 - **v1.0.1**（2026-12-15）：README 顶部新增「直接用的链接」区块，分别给出 Shadowrocket 主配置、内联兜底、jsDelivr 镜像与 v2rayN 自定义配置链接；新增 `v2rayn-custom.json`（包好 `routing` 可直接粘贴到 v2rayN）。
 - **v1.0.0**（2026-12-15）：首次发布。用 v2dat 导出 `geosite:private`、`geosite:cn`、`geosite:category-ads-all`、`geosite:category-ai-!cn` 与 `geoip:private`，生成 Shadowrocket 远程规则集主配置与全量内联配置；原 Xray 规则保存为 `v2rayn.json`。
 <!-- CHANGELOG:END -->

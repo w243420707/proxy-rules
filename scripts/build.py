@@ -222,8 +222,8 @@ def render_conf_remote(
         f"# ④ geosite:cn → direct（国内域名直连，{stats['cn']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/cn.list,DIRECT",
         "",
-        "# ⑤ geoip:cn → direct（使用 Shadowrocket 内置 GeoIP 库）",
-        "GEOIP,CN,DIRECT",
+        "# ⑤ geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
+        "GEOIP,CN,DIRECT,no-resolve",
         "",
         f"# ⑥ geosite:category-ads-all → block（广告拦截，{stats['ads']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ads.list,REJECT",
@@ -262,8 +262,8 @@ def render_conf_inline(
     L += [f"{rtype},{value},DIRECT" for rtype, value in geosite_rules["cn"]]
     L += [
         "",
-        "# ⑤ geoip:cn → direct（使用 Shadowrocket 内置 GeoIP 库）",
-        "GEOIP,CN,DIRECT",
+        "# ⑤ geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
+        "GEOIP,CN,DIRECT,no-resolve",
         "",
         f"# ⑥ geosite:category-ads-all → block（广告拦截，{len(geosite_rules['ads'])} 条）",
     ]
@@ -307,7 +307,7 @@ def render_stats(
     L += [f"| `{f}` | `{src}` | {n} | `{pol}` |" for f, src, n, pol in rows]
     L += [
         f"| 内联 IP-CIDR / IP-CIDR6 | `geoip:private` | {geoip_count} | `DIRECT` |",
-        "| 内置 `GEOIP,CN` | `geoip:cn` | — | `DIRECT` |",
+        "| 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |",
         "",
         f"- 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `{geosite_tag}`；`v2fly/geoip` `geoip.dat` @ `{geoip_tag}`",
         f"- 被丢弃的 regexp 条目：{len(regexps)} 条（Shadowrocket 不支持正则域名规则）",
