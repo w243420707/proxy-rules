@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>proxy-rules · 实施计划：Shadowrocket 自动选延迟最低</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --ink: #1c1d1f;
+    --muted: #666a70;
+    --line: #e2e0db;
+    --accent: #c2402f;
+    --accent-soft: #fbece9;
+    --green: #1f6f58;
+    --green-soft: #e7f2ee;
+    --amber: #946200;
+    --amber-soft: #fbf1dd;
+    --code-bg: #f0efeb;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101113;
+      --surface: #18191c;
+      --ink: #e9e8e5;
+      --muted: #9a9da3;
+      --line: #2a2c31;
+      --accent: #ff7a66;
+      --accent-soft: #2c1b18;
+      --green: #63c4a5;
+      --green-soft: #12261f;
+      --amber: #e6b45c;
+      --amber-soft: #2a2112;
+      --code-bg: #202226;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.65 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 32px 20px 64px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header { margin-bottom: 28px; }
+  .kicker {
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 6px;
+  }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .lead { color: var(--muted); margin: 0; max-width: 780px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px 24px; margin-bottom: 18px;
+  }
+  h2 { font-size: 16px; margin: 0 0 14px; }
+  h3 { font-size: 14px; margin: 0 0 8px; }
+  .flow {
+    display: grid; grid-template-columns: 1fr 44px 1fr; gap: 10px;
+    align-items: stretch;
+  }
+  @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } .arrow { display: none; } }
+  .box {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    background: var(--bg);
+  }
+  .box.new { border-color: var(--accent); }
+  .box .tagline {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 4px;
+  }
+  .box.new .tagline { color: var(--accent); }
+  .box p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+  .arrow { display: grid; place-items: center; color: var(--muted); font-size: 22px; }
+  .code {
+    font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.7;
+    background: var(--code-bg); border-radius: 10px; padding: 14px 16px;
+    overflow-x: auto; white-space: pre; margin: 0;
+  }
+  .code .c { color: var(--muted); }
+  .code .add { color: var(--green); font-weight: 600; }
+  .code .del { color: var(--accent); text-decoration: line-through; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: ui-monospace, Consolas, monospace; font-size: 12.5px;
+    background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+  }
+  .tag {
+    display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px;
+    font-weight: 600; white-space: nowrap;
+  }
+  .t-new { background: var(--green-soft); color: var(--green); }
+  .t-same { background: var(--code-bg); color: var(--muted); }
+  .t-warn { background: var(--amber-soft); color: var(--amber); }
+  .notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+  .notes li { margin-bottom: 7px; }
+  .notes b { color: var(--ink); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .split { grid-template-columns: 1fr; } }
+  footer { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">实施计划 · 方案预览（未改动仓库）</div>
+    <h1>Shadowrocket：新增「日常代理」分组，自动选延迟最低</h1>
+    <p class="lead">用一个 <code>url-test</code> 代理分组把节点自动挑出最快的一个，兜底流量统一交给它。规则集与直连/拦截逻辑全部不动。版本号由脚本后续递增，本计划不写死。</p>
+  </header>
+
+  <section class="card">
+    <h2>① 结构图：改哪两处</h2>
+    <div class="flow">
+      <div class="box new">
+        <div class="tagline">新增 · [Proxy Group]</div>
+        <h3>日常代理 = url-test</h3>
+        <p>成员：全部节点，自动排除「剩余 / 到期 / 流量 / 套餐 / 官网」等信息节点。<br>每 600 秒测速一次，5 秒超时，选延迟最低，切换容忍 50。</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box new">
+        <div class="tagline">修改 · [Rule] 最后一行</div>
+        <h3><code>FINAL,日常代理</code></h3>
+        <p>原来兜底是 <code>FINAL,PROXY</code>（跟首页手选节点）。改成指向新分组后，其余流量自动走最快的节点。</p>
+      </div>
+    </div>
+    <div class="code" style="margin-top:14px">
+<span class="c">[Proxy Group]</span>
+日常代理 = url-test,policy-regex-filter=^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$,interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
+
+<span class="c">[Rule]</span>
+<span class="c">…（① ② ③ ④ ⑤ ⑥ ⑦ 全部保持原样）</span>
+<span class="del">FINAL,PROXY</span>
+<span class="add">FINAL,日常代理</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>② 要改的文件</h2>
+    <table>
+      <tr><th>文件</th><th>改什么</th><th>类型</th></tr>
+      <tr><td><code>shadowrocket/shadowrocket.conf</code></td><td>在 <code>[General]</code> 与 <code>[Rule]</code> 之间加入 <code>[Proxy Group]</code> 段；<code>FINAL,PROXY</code> 改成 <code>FINAL,日常代理</code></td><td><span class="tag t-new">主配置</span></td></tr>
+      <tr><td><code>shadowrocket/shadowrocket-inline.conf</code></td><td>同样加入分组段、同样改 FINAL，保证两版行为一致</td><td><span class="tag t-new">内联版</span></td></tr>
+      <tr><td><code>scripts/build.py</code></td><td>新增分组常量与渲染逻辑；每次重新生成都保留分组，不依赖手工维护</td><td><span class="tag t-new">生成脚本</span></td></tr>
+      <tr><td><code>README.md</code> / <code>VERSION</code></td><td>补「代理分组」说明、更新日志；版本号递增</td><td><span class="tag t-same">文档</span></td></tr>
+      <tr><td>规则集 <code>rules/*.list</code></td><td>不动</td><td><span class="tag t-same">不变</span></td></tr>
+      <tr><td><code>v2rayn*.json</code></td><td>不动</td><td><span class="tag t-same">不变</span></td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>③ 行为变化</h2>
+    <table>
+      <tr><th>场景</th><th>现在</th><th>改后</th></tr>
+      <tr><td>兜底流量（未被前面规则命中的）</td><td>首页手选的节点（<code>PROXY</code>）</td><td>「日常代理」里延迟最低的节点</td></tr>
+      <tr><td>AI 域名（第 ⑦ 条）</td><td><code>PROXY</code></td><td><span class="tag t-same">不变</span> 仍为 <code>PROXY</code>，本次不建 AI 分组</td></tr>
+      <tr><td>内网 / 国内 / 防 QUIC / 广告 等 ①–⑥</td><td>各自的 DIRECT / REJECT</td><td><span class="tag t-same">不变</span></td></tr>
+      <tr><td>规则页显示行数</td><td>8 行</td><td>仍 8 行（分组不占规则行）</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>④ 风险与兜底</h2>
+    <ul class="notes">
+      <li><b>排除关键词：</b>节点名里带「剩余 / 到期 / 流量 / 套餐 / 官网 / 重置」的会被排除。如果你的正常节点名也带这些词，告诉我，我改正则。</li>
+      <li><b>组内为空：</b>如果订阅或本地没有任何可用节点，分组选不出节点，兜底流量会失败。保证至少有一个订阅/节点即可。</li>
+      <li><b>测速频率：</b>默认 10 分钟一轮，节点很多（100+）时会有少量流量与耗电；嫌频繁可把 <code>interval</code> 调大。</li>
+      <li><b>想手动挑节点：</b>把类型 <code>url-test</code> 换成 <code>select</code> 即可，之后后续再加。</li>
+      <li><b>更新后：</b>Shadowrocket 里对配置点「更新」，然后到「代理分组」页确认出现「日常代理」。</li>
+    </ul>
+  </section>
+
+  <footer>计划文件：html/plan-group.html · 确认后才会写代码与推送</footer>
+</div>
+</body>
+</html>

@@ -18,6 +18,8 @@
    - shadowrocket/shadowrocket-inline.conf         全量内联版（不依赖远程，直接导入）
    - README.md 内 STATS 区块
 
+两份配置都带 [Proxy Group]「日常代理」：url-test 自动选延迟最低节点，FINAL 指向它。
+
 加 --bump 时：仅当规则内容真的变化才递增 VERSION 并追加 Changelog（CI 用）。
 """
 
@@ -70,6 +72,16 @@ ipv6 = true
 prefer-ipv6 = false
 dns-direct-system = false
 private-ip-answer = true
+"""
+
+PROXY_GROUP_NAME = "日常代理"
+
+# Shadowrocket 代理分组：url-test 自动选延迟最低的节点。
+# 用 policy-regex-filter 排除订阅里的流量/到期提示类信息节点（走 ^((?!(A|B)).)*$ 排除写法）。
+PROXY_GROUP = f"""\
+[Proxy Group]
+# {PROXY_GROUP_NAME}：自动测速，选延迟最低的节点（排除 剩余/到期/流量 等信息节点）
+{PROXY_GROUP_NAME} = url-test,policy-regex-filter=^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$,interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
 """
 
 
@@ -217,7 +229,7 @@ def render_conf_remote(
     stats: dict[str, int],
     regexps: list[str],
 ) -> str:
-    L: list[str] = [GENERAL.rstrip(), "", "[Rule]"]
+    L: list[str] = [GENERAL.rstrip(), "", PROXY_GROUP.rstrip(), "", "[Rule]"]
     L += [
         "# ① 阻断 UDP/443（QUIC） ← Xray: port=443 network=udp → block",
         "AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT",
@@ -240,8 +252,8 @@ def render_conf_remote(
         f"# ⑦ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处映射为 PROXY（{stats['ai']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ai.list,PROXY",
         "",
-        "# ⑧ port 0-65535 → proxy（兜底）",
-        "FINAL,PROXY",
+        f"# ⑧ port 0-65535 → proxy（兜底）→ {PROXY_GROUP_NAME}（url-test 自动选延迟最低的节点）",
+        f"FINAL,{PROXY_GROUP_NAME}",
         "",
         "# —— 与原 Xray 配置的差异 ——",
         "# · 原规则末尾两条 inboundTag 分流（direct-dns-1/2 → direct、dns-module → proxy）属于 Xray 内置 DNS 模块，",
@@ -257,7 +269,7 @@ def render_conf_inline(
     geoip_rules: list[tuple[str, str]],
     regexps: list[str],
 ) -> str:
-    L: list[str] = [GENERAL.rstrip(), "", "[Rule]"]
+    L: list[str] = [GENERAL.rstrip(), "", PROXY_GROUP.rstrip(), "", "[Rule]"]
     L += [
         "# ① 阻断 UDP/443（QUIC） ← Xray: port=443 network=udp → block",
         "AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT",
@@ -284,8 +296,8 @@ def render_conf_inline(
     L += [f"{rtype},{value},PROXY" for rtype, value in geosite_rules["ai"]]
     L += [
         "",
-        "# ⑧ port 0-65535 → proxy（兜底）",
-        "FINAL,PROXY",
+        f"# ⑧ port 0-65535 → proxy（兜底）→ {PROXY_GROUP_NAME}（url-test 自动选延迟最低的节点）",
+        f"FINAL,{PROXY_GROUP_NAME}",
         "",
         "# —— 与原 Xray 配置的差异 ——",
         "# · 原规则末尾两条 inboundTag 分流（direct-dns-1/2 → direct、dns-module → proxy）属于 Xray 内置 DNS 模块，",

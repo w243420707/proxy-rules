@@ -67,9 +67,9 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">验收清单 · v1.0.4</div>
+    <div class="kicker">验收清单 · v1.0.5</div>
     <h1>上线后照着勾完即可</h1>
-    <p class="lead">先确认仓库文件可访问，再按「远程版 → 功能自测 → 内联兜底 → 自动更新」四步验收。</p>
+    <p class="lead">先确认仓库文件可访问，再按「远程版 → 日常代理分组 → 功能自测 → 内联兜底 → 自动更新」逐步验收。</p>
   </header>
 
   <div class="progress">
@@ -95,7 +95,9 @@
   <section class="card">
     <h2><span class="stepno">2</span>导入远程版配置（推荐）</h2>
     <label class="item"><input type="checkbox"><span class="body">Shadowrocket → 配置 → 添加配置 → 从 URL 下载<small>填入主配置链接；下载完成后点「使用配置」并开启连接。</small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">规则页只显示 8 行<small>应看到 5 条 <code>RULE-SET</code>（private / private-ip / cn / ads / ai）、<code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,PROXY</code>。原来铺开的 18 条内网 IP-CIDR 已收进 <code>private-ip.list</code>，不再单独占 18 行。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">规则页只显示 8 行<small>应看到 5 条 <code>RULE-SET</code>（private / private-ip / cn / ads / ai）、<code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,日常代理</code>。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">代理分组页出现「日常代理」<small>配置 ⓘ → 代理分组，或首页 → 全局路由；组内应列出你的节点，名称含「剩余 / 到期 / 流量 / 套餐 / 官网 / 重置」的信息节点被排除。类型为 url-test（自动选延迟最低）。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">「日常代理」组内能看到延迟数值并自动选中一个节点<small>等 10–30 秒让它测速；若组内为空，说明没有订阅/节点，先添加节点。可在分组页点「测试」手动触发。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">更新已有配置生效<small>配置 → 该配置右侧 <code>i</code> → 更新规则集（或删除重新从 URL 下载）。</small></span></label>
   </section>
 
@@ -109,7 +111,7 @@
         <tr><td>内网域名</td><td>访问 <code>localhost</code> 或 <code>router.asus.com</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>private.list</code></td></tr>
         <tr><td>广告域名</td><td>打开 <code>doubleclick.net</code></td><td><span class="tag t-reject">REJECT</span> 命中 <code>ads.list</code></td></tr>
         <tr><td>AI 服务</td><td>打开 <code>chatgpt.com</code> / <code>claude.ai</code></td><td><span class="tag t-proxy">PROXY</span> 命中 <code>ai.list</code></td></tr>
-        <tr><td>其他海外域名</td><td>打开 <code>example.com</code></td><td><span class="tag t-proxy">PROXY</span> 命中 <code>FINAL</code></td></tr>
+        <tr><td>其他海外域名</td><td>打开 <code>example.com</code></td><td><span class="tag t-proxy">PROXY</span> 命中 <code>FINAL</code>，走「日常代理」组里延迟最低的节点</td></tr>
         <tr><td>QUIC / UDP 443</td><td>打开 YouTube 播放视频</td><td><span class="tag t-reject">REJECT</span> 命中 <code>AND…(DST-PORT,443)</code>，视频正常走 TCP 播放</td></tr>
       </tbody>
     </table>
@@ -142,7 +144,7 @@
     var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]'));
     var bar = document.getElementById('bar');
     var pct = document.getElementById('pct');
-    var KEY = 'proxy-rules-checklist-v104';
+    var KEY = 'proxy-rules-checklist-v105';
     function render() {
       var done = boxes.filter(function (b) { return b.checked; }).length;
       var p = boxes.length ? Math.round(done * 100 / boxes.length) : 0;
