@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>proxy-rules · 验收清单</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --surface: #ffffff; --ink: #1c1d1f; --muted: #666a70;
+    --line: #e2e0db; --accent: #c2402f; --accent-soft: #fbece9;
+    --green: #1f6f58; --green-soft: #e7f2ee; --amber: #946200; --amber-soft: #fbf1dd;
+    --code-bg: #f0efeb; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101113; --surface: #18191c; --ink: #e9e8e5; --muted: #9a9da3;
+      --line: #2a2c31; --accent: #ff7a66; --accent-soft: #2c1b18;
+      --green: #63c4a5; --green-soft: #12261f; --amber: #e6b45c; --amber-soft: #2a2112;
+      --code-bg: #202226;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.65 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 32px 20px 64px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  .kicker { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .lead { color: var(--muted); margin: 0 0 22px; }
+  .progress {
+    display: flex; align-items: center; gap: 14px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 18px;
+    position: sticky; top: 10px; z-index: 5;
+  }
+  .bar { flex: 1; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+  .pct { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 46px; text-align: right; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .stepno {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; flex: none;
+  }
+  label.item {
+    display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px dashed var(--line);
+    cursor: pointer; font-size: 14.5px;
+  }
+  label.item:last-of-type { border-bottom: none; }
+  input[type=checkbox] { width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--accent); flex: none; }
+  .body small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 6px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+  .t-direct { background: var(--green-soft); color: var(--green); }
+  .t-proxy { background: var(--accent-soft); color: var(--accent); }
+  .t-reject { background: var(--amber-soft); color: var(--amber); }
+  .done-state { color: var(--green); font-weight: 600; }
+  footer { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">验收清单 · v1.0.0</div>
+    <h1>上线后照着勾完即可</h1>
+    <p class="lead">先确认仓库文件可访问，再按「远程版 → 功能自测 → 内联兜底 → 自动更新」四步验收。</p>
+  </header>
+
+  <div class="progress">
+    <span>完成度</span>
+    <div class="bar"><i id="bar"></i></div>
+    <span class="pct" id="pct">0%</span>
+  </div>
+
+  <section class="card">
+    <h2><span class="stepno">0</span>前置条件</h2>
+    <label class="item"><input type="checkbox"><span class="body">Shadowrocket 里已添加可用节点或订阅<small>本仓库的配置不含节点，PROXY 指向 App 里当前选中的节点。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">GitHub 仓库 <code>w243420707/proxy-rules</code> 是 public<small>Shadowrocket 需要匿名访问 raw.githubusercontent.com 拉取规则集。</small></span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="stepno">1</span>仓库文件可访问</h2>
+    <p class="hint">浏览器或命令行打开下面 5 个链接，都应返回正常内容（HTTP 200，不是 404）。</p>
+    <label class="item"><input type="checkbox"><span class="body">主配置可访问<small><code>https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/shadowrocket.conf</code></small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">4 个规则集可访问<small><code>…/shadowrocket/rules/private.list</code> · <code>cn.list</code> · <code>ads.list</code> · <code>ai.list</code></small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">内联版可下载<small><code>…/shadowrocket/shadowrocket-inline.conf</code></small></span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="stepno">2</span>导入远程版配置（推荐）</h2>
+    <label class="item"><input type="checkbox"><span class="body">Shadowrocket → 配置 → 添加配置 → 从 URL 下载<small>填入主配置链接；下载完成后点「使用配置」并开启连接。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">配置里能看到规则集行<small>打开该配置，应看到 4 条 <code>RULE-SET</code>、<code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,PROXY</code>。</small></span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="stepno">3</span>功能自测（逐条看 Shadowrocket 连接日志的命中规则）</h2>
+    <table>
+      <thead><tr><th>测试目标</th><th>操作</th><th>期望命中</th></tr></thead>
+      <tbody>
+        <tr><td>国内域名</td><td>打开 <code>baidu.com</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>cn.list</code></td></tr>
+        <tr><td>内网 IP</td><td>访问路由器后台 <code>192.168.1.1</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>IP-CIDR,192.168.0.0/16</code></td></tr>
+        <tr><td>内网域名</td><td>访问 <code>localhost</code> 或 <code>router.asus.com</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>private.list</code></td></tr>
+        <tr><td>广告域名</td><td>打开 <code>doubleclick.net</code></td><td><span class="tag t-reject">REJECT</span> 命中 <code>ads.list</code></td></tr>
+        <tr><td>AI 服务</td><td>打开 <code>chatgpt.com</code> / <code>claude.ai</code></td><td><span class="tag t-proxy">PROXY</span> 命中 <code>ai.list</code></td></tr>
+        <tr><td>其他海外域名</td><td>打开 <code>example.com</code></td><td><span class="tag t-proxy">PROXY</span> 命中 <code>FINAL</code></td></tr>
+        <tr><td>QUIC / UDP 443</td><td>打开 YouTube 播放视频</td><td><span class="tag t-reject">REJECT</span> 命中 <code>AND…(DST-PORT,443)</code>，视频正常走 TCP 播放</td></tr>
+      </tbody>
+    </table>
+    <label class="item" style="margin-top:8px"><input type="checkbox"><span class="body">以上 7 项全部符合预期<small>可在「首页 → 全局路由 → 配置」并查看「日志 → 连接」确认命中规则名。</small></span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="stepno">4</span>内联版兜底（可选）</h2>
+    <label class="item"><input type="checkbox"><span class="body">把 <code>shadowrocket-inline.conf</code> 传到手机，用 Shadowrocket 打开导入<small>它是同一套规则的离线全量版（8167 行），不依赖 GitHub raw。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">启用内联版后，重复第 3 步的抽查（至少 2 项）结果一致<small>用于确认两份配置行为一致。</small></span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="stepno">5</span>自动更新</h2>
+    <label class="item"><input type="checkbox"><span class="body">GitHub → Actions → Update rules → Run workflow 手动跑一次<small>上游无变化时应显示 No changes、不产生提交。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">工作流为绿色通过；有变化时会自动递增 <code>VERSION</code> 并写入 README 的 Changelog<small>本地可用 <code>python scripts/build.py --v2dat … --bump</code> 验证同一逻辑。</small></span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="stepno">6</span>收尾确认</h2>
+    <label class="item"><input type="checkbox"><span class="body"><code>v2rayn.json</code> 与最初贴的那段 Xray 规则完全一致<small>原始规则已原样存档，可随时对照或回填到 V2RayN。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">README 统计数字与实际一致（132 / 6849 / 918 / 238 / 18）<small>可在仓库首页对照「统计」一节。</small></span></label>
+  </section>
+
+  <footer>proxy-rules · 勾选状态保存在本机浏览器</footer>
+</div>
+<script>
+  (function () {
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]'));
+    var bar = document.getElementById('bar');
+    var pct = document.getElementById('pct');
+    var KEY = 'proxy-rules-checklist-v1';
+    function render() {
+      var done = boxes.filter(function (b) { return b.checked; }).length;
+      var p = boxes.length ? Math.round(done * 100 / boxes.length) : 0;
+      bar.style.width = p + '%';
+      pct.textContent = p + '%';
+    }
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || '[]');
+      boxes.forEach(function (b, i) { if (saved[i]) b.checked = true; });
+    } catch (e) {}
+    boxes.forEach(function (b) {
+      b.addEventListener('change', function () {
+        try { localStorage.setItem(KEY, JSON.stringify(boxes.map(function (x) { return x.checked; }))); } catch (e) {}
+        render();
+      });
+    });
+    render();
+  })();
+</script>
+</body>
+</html>

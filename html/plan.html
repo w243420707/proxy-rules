@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>proxy-rules · 实施计划结构图</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --ink: #1c1d1f;
+    --muted: #666a70;
+    --line: #e2e0db;
+    --accent: #c2402f;
+    --accent-soft: #fbece9;
+    --green: #1f6f58;
+    --green-soft: #e7f2ee;
+    --amber: #946200;
+    --amber-soft: #fbf1dd;
+    --code-bg: #f0efeb;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101113;
+      --surface: #18191c;
+      --ink: #e9e8e5;
+      --muted: #9a9da3;
+      --line: #2a2c31;
+      --accent: #ff7a66;
+      --accent-soft: #2c1b18;
+      --green: #63c4a5;
+      --green-soft: #12261f;
+      --amber: #e6b45c;
+      --amber-soft: #2a2112;
+      --code-bg: #202226;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.65 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 32px 20px 64px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header { margin-bottom: 28px; }
+  .kicker {
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 6px;
+  }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .lead { color: var(--muted); margin: 0; max-width: 760px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px 24px; margin-bottom: 18px;
+  }
+  h2 { font-size: 16px; margin: 0 0 16px; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .step {
+    display: grid; grid-template-columns: 34px 1fr; gap: 4px 14px;
+    position: relative; padding-bottom: 20px;
+  }
+  .step:last-child { padding-bottom: 0; }
+  .step::before {
+    content: ""; position: absolute; left: 16px; top: 34px; bottom: 4px;
+    width: 1px; background: var(--line);
+  }
+  .step:last-child::before { display: none; }
+  .num {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+  }
+  .step h3 { margin: 5px 0 4px; font-size: 15px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14px; }
+  .out {
+    display: inline-block; margin-top: 8px; font-size: 12.5px;
+    background: var(--code-bg); color: var(--ink);
+    padding: 2px 8px; border-radius: 6px; font-family: ui-monospace, Consolas, monospace;
+  }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .split { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: ui-monospace, Consolas, monospace; font-size: 12.5px;
+    background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+  }
+  .tag {
+    display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 999px;
+    font-weight: 600; white-space: nowrap;
+  }
+  .t-direct { background: var(--green-soft); color: var(--green); }
+  .t-proxy { background: var(--accent-soft); color: var(--accent); }
+  .t-reject { background: var(--amber-soft); color: var(--amber); }
+  .tree {
+    font-family: ui-monospace, Consolas, monospace; font-size: 13px;
+    line-height: 1.75; margin: 0; color: var(--ink); white-space: pre;
+    overflow-x: auto;
+  }
+  .tree .dim { color: var(--muted); }
+  .notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+  .notes li { margin-bottom: 6px; }
+  .notes b { color: var(--ink); }
+  footer { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">实施计划 · v1.0.0</div>
+    <h1>Xray 路由规则 → Shadowrocket 规则</h1>
+    <p class="lead">Shadowrocket 不认 <code>geosite:xxx</code> 标签。用 v2dat 把 geosite 标签解包成纯域名清单，再转成 Shadowrocket 普通规则，逐条对应原 Xray 顺序，功能等价。</p>
+  </header>
+
+  <section class="card">
+    <h2>处理流程</h2>
+    <ol class="steps">
+      <li class="step">
+        <div class="num">1</div>
+        <div>
+          <h3>输入：原 Xray 路由规则</h3>
+          <p>10 条规则原样存档，保证原始配置不丢失、可对照。</p>
+          <span class="out">v2rayn.json</span>
+        </div>
+      </li>
+      <li class="step">
+        <div class="num">2</div>
+        <div>
+          <h3>拉取上游数据（每天自动跟随）</h3>
+          <p>geosite：v2fly/domain-list-community 的 dlc.dat；内网 IP：v2fly/geoip 的 geoip.dat。</p>
+          <span class="out">.cache/dlc.dat · geoip.dat</span>
+        </div>
+      </li>
+      <li class="step">
+        <div class="num">3</div>
+        <div>
+          <h3>v2dat 解包成纯文本清单</h3>
+          <p>导出 geosite:private / cn / category-ads-all / category-ai-!cn 四个标签，以及 geoip:private 的 18 个内网网段。</p>
+          <span class="out">v2dat unpack geosite -f … · v2dat unpack geoip -f private</span>
+        </div>
+      </li>
+      <li class="step">
+        <div class="num">4</div>
+        <div>
+          <h3>转成 Shadowrocket 规则</h3>
+          <p>域名后缀 → DOMAIN-SUFFIX；精确域名 → DOMAIN；关键词 → DOMAIN-KEYWORD；正则（6 条）Shadowrocket 不支持 → 丢弃并在配置末尾注明。</p>
+          <span class="out">scripts/build.py</span>
+        </div>
+      </li>
+      <li class="step">
+        <div class="num">5</div>
+        <div>
+          <h3>产出双版本 + 自动更新</h3>
+          <p>远程规则集主配置（推荐）+ 全量内联配置（离线兜底）；GitHub Actions 每天检查上游，规则有变化才升版本、写更新日志。</p>
+          <span class="out">shadowrocket/rules/*.list · shadowrocket.conf · shadowrocket-inline.conf · .github/workflows/update.yml</span>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>规则映射（顺序不变，先匹配先生效）</h2>
+    <table>
+      <thead><tr><th>#</th><th>原 Xray 规则</th><th>Shadowrocket 写法</th><th>策略</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>port 443 / udp → block</td><td><code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code></td><td><span class="tag t-reject">REJECT</span></td></tr>
+        <tr><td>2</td><td>geosite:private → direct</td><td><code>RULE-SET,…/private.list,DIRECT</code></td><td><span class="tag t-direct">DIRECT</span></td></tr>
+        <tr><td>3</td><td>geoip:private → direct</td><td>18 条 <code>IP-CIDR</code> / <code>IP-CIDR6</code>，带 <code>no-resolve</code></td><td><span class="tag t-direct">DIRECT</span></td></tr>
+        <tr><td>4</td><td>geosite:cn → direct</td><td><code>RULE-SET,…/cn.list,DIRECT</code></td><td><span class="tag t-direct">DIRECT</span></td></tr>
+        <tr><td>5</td><td>geoip:cn → direct</td><td><code>GEOIP,CN,DIRECT</code>（Shadowrocket 内置 GeoIP 库）</td><td><span class="tag t-direct">DIRECT</span></td></tr>
+        <tr><td>6</td><td>geosite:category-ads-all → block</td><td><code>RULE-SET,…/ads.list,REJECT</code></td><td><span class="tag t-reject">REJECT</span></td></tr>
+        <tr><td>7</td><td>geosite:category-ai-!cn → 4726490586660054919-proxy-de-admin</td><td><code>RULE-SET,…/ai.list,PROXY</code></td><td><span class="tag t-proxy">PROXY</span></td></tr>
+        <tr><td>8</td><td>port 0-65535 → proxy</td><td><code>FINAL,PROXY</code></td><td><span class="tag t-proxy">PROXY</span></td></tr>
+        <tr><td>9</td><td>inboundTag direct-dns-1/2 → direct</td><td>无对应，由 <code>[General] dns-server</code> 承担</td><td><span class="tag t-direct">DIRECT</span></td></tr>
+        <tr><td>10</td><td>inboundTag dns-module → proxy</td><td>无对应，由 <code>[General] fallback-dns-server</code> 承担</td><td><span class="tag t-proxy">PROXY</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="split">
+    <section class="card">
+      <h2>关键取舍</h2>
+      <ul class="notes">
+        <li><b>远程规则集为主，内联版兜底。</b>cn 有 6849 条，内联进配置会有 8167 行、约 280KB；远程版主配置只有 60 多行，上游更新自动生效。</li>
+        <li><b>AI 出站映射为 PROXY。</b>原出站名是面板里的节点组，Shadowrocket 里对应「当前代理」；想单独选节点就改那一行策略名。</li>
+        <li><b>inboundTag 不生成规则。</b>那是 Xray 内部 DNS 模块的分流，Shadowrocket 没有入站标签概念，改由 DNS 设置承担。</li>
+        <li><b>regexp 丢弃。</b>6 条，Shadowrocket 不支持正则域名规则，影响可忽略，清单写在配置末尾。</li>
+        <li><b>没有多余补丁。</b>配置文件只翻译原规则的 8 条行为；<code>[General]</code> 是最小默认项，可按习惯改。</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>仓库结构</h2>
+<pre class="tree">proxy-rules/
+├─ v2rayn.json            <span class="dim">原始 Xray 规则</span>
+├─ VERSION                <span class="dim">1.0.0</span>
+├─ README.md              <span class="dim">映射表 + 统计 + 日志</span>
+├─ shadowrocket/
+│  ├─ shadowrocket.conf   <span class="dim">远程规则集版（推荐）</span>
+│  ├─ shadowrocket-inline.conf  <span class="dim">全量内联版</span>
+│  └─ rules/
+│     ├─ private.list     <span class="dim">132 条 → DIRECT</span>
+│     ├─ cn.list          <span class="dim">6849 条 → DIRECT</span>
+│     ├─ ads.list         <span class="dim">918 条 → REJECT</span>
+│     └─ ai.list          <span class="dim">238 条 → PROXY</span>
+├─ scripts/build.py       <span class="dim">下载 + v2dat + 生成</span>
+├─ .github/workflows/update.yml  <span class="dim">每日自动更新</span>
+└─ html/                  <span class="dim">计划图 + 验收清单</span></pre>
+    </section>
+  </div>
+
+  <footer>proxy-rules · 计划生成于 2026-12-15</footer>
+</div>
+</body>
+</html>

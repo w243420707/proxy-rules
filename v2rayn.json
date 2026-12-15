@@ -1,0 +1,70 @@
+[
+  {
+    "type": "field",
+    "port": "443",
+    "network": "udp",
+    "outboundTag": "block"
+  },
+  {
+    "type": "field",
+    "outboundTag": "direct",
+    "domain": [
+      "geosite:private"
+    ]
+  },
+  {
+    "type": "field",
+    "outboundTag": "direct",
+    "ip": [
+      "geoip:private"
+    ]
+  },
+  {
+    "type": "field",
+    "outboundTag": "direct",
+    "domain": [
+      "geosite:cn"
+    ]
+  },
+  {
+    "type": "field",
+    "outboundTag": "direct",
+    "ip": [
+      "geoip:cn"
+    ]
+  },
+  {
+    "type": "field",
+    "outboundTag": "block",
+    "domain": [
+      "geosite:category-ads-all"
+    ]
+  },
+  {
+    "type": "field",
+    "outboundTag": "4726490586660054919-proxy-de-admin",
+    "domain": [
+      "geosite:category-ai-!cn"
+    ]
+  },
+  {
+    "type": "field",
+    "port": "0-65535",
+    "outboundTag": "proxy"
+  },
+  {
+    "type": "field",
+    "inboundTag": [
+      "direct-dns-1",
+      "direct-dns-2"
+    ],
+    "outboundTag": "direct"
+  },
+  {
+    "type": "field",
+    "inboundTag": [
+      "dns-module"
+    ],
+    "outboundTag": "proxy"
+  }
+]
