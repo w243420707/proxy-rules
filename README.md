@@ -49,7 +49,7 @@
 | 4 | `geosite:cn` → `direct` | `RULE-SET,…/cn.list,DIRECT` |
 | 5 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT,no-resolve`（Shadowrocket 内置 GeoIP 库；域名不解析后套 GEOIP） |
 | 6 | `geosite:category-ads-all` → `block` | `RULE-SET,…/ads.list,REJECT` |
-| 7 | `geosite:category-ai-!cn` → `4726490586660054919-proxy-de-admin` | `RULE-SET,…/ai.list,PROXY` |
+| 7 | `geosite:category-ai-!cn` → `4726490586660054919-proxy-de-admin` | `RULE-SET,…/ai.list,AI分组`（`url-test`，按关键词筛节点后自动选延迟最低） |
 | 8 | `port=0-65535` → `proxy` | `FINAL,日常代理`（`[Proxy Group]` 里的 `url-test` 分组，自动选延迟最低的节点） |
 | 9 | `inboundTag=direct-dns-1/2` → `direct` | 无对应，由 `[General] dns-server` 承担 |
 | 10 | `inboundTag=dns-module` → `proxy` | 无对应，由 `[General] dns-server` / `fallback-dns-server` 承担 |
@@ -66,17 +66,20 @@
 
 配置文件**不含节点**，先在 Shadowrocket 首页添加自己的节点或订阅。
 
-两份配置都带一个代理分组：
+两份配置都带两个代理分组：
 
 ```ini
 [Proxy Group]
 日常代理 = url-test,policy-regex-filter=^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$,interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
+AI分组 = url-test,policy-regex-filter=(?i)(美国|新加坡|英国|德国|(?<![a-z])de(?![a-z])|(?<![a-z])us(?![a-z])),interval=600,timeout=5,tolerance=60,url=http://www.gstatic.com/generate_204
 ```
 
 - `日常代理`：`url-test`，每 600 秒通过 `http://www.gstatic.com/generate_204` 测速一次，自动选延迟最低的节点（5 秒超时，切换容忍 50）。`FINAL,日常代理` 让兜底流量走它。
-- 成员是**除信息节点外的全部节点**（正则排除名称含「剩余 / 到期 / 流量 / 套餐 / 官网 / 重置 / expire / traffic」的节点）。想让某个正常节点也进组但名字含这些词，改 `policy-regex-filter` 即可。
-- 想改成**手动挑节点**：把 `url-test` 换成 `select`，保存后到「代理分组 → 日常代理」里选择。
-- 节点很多时测速略耗电，把 `interval` 调大（单位秒）。
+- `AI分组`：`url-test`，只收名称命中 `美国`、`新加坡`、`英国`、`德国`，或作为独立英文词出现的 `DE` / `US`（忽略大小写，前后不能紧挨其他英文字母）的节点；在组内每 600 秒测速一次，自动选延迟最低（切换容忍 60）。第 ⑦ 条 `ai.list` 的 AI 流量走它。
+- `日常代理` 成员是**除信息节点外的全部节点**（正则排除名称含「剩余 / 到期 / 流量 / 套餐 / 官网 / 重置 / expire / traffic」的节点）。想让某个正常节点也进组但名字含这些词，改 `policy-regex-filter` 即可。
+- `AI分组` 成员完全由关键词决定，订阅新增或改名后自动重新匹配；如果组内为空，说明订阅里没有名字命中这些关键词的节点，补关键词即可。
+- Shadowrocket 的 `url-test` 分组不能在 App 内手动勾选成员；想手动挑节点，把 `url-test` 换成 `select`，保存后到「代理分组 → 对应分组」里选择。
+- 节点很多时测速略耗电，把 `interval` 调大（单位秒）；手动选择可能被重新下载仓库配置覆盖。
 
 ### 方式一：主配置 + 远程规则集（推荐，随仓库自动更新）
 
@@ -111,8 +114,8 @@ FINAL,PROXY
 
 - **inboundTag 两条**：是 Xray 内置 DNS 模块的分流（`direct-dns-1/2` 直连解析、`dns-module` 走代理解析）。Shadowrocket 没有入站标签概念，DNS 行为由 `[General]` 的 `dns-server`（国内 DoH 直连解析）与 `fallback-dns-server` 控制，因此不生成对应规则。
 - **regexp 条目**：Shadowrocket 不支持正则域名规则，全部丢弃，条数和内容写在生成配置的末尾注释里。
-- **`4726490586660054919-proxy-de-admin`**：原规则里是特定出站，这里映射为 Shadowrocket 内置 `PROXY` 策略（即当前所选节点）。如需单独选节点，在 App 里把 `ai.list` 那行的 `PROXY` 换成自己的策略组名或节点名即可（本次未建 AI 专用组）。
-- **兜底出站**：原 `proxy` 映射为 `[Proxy Group]` 的 `日常代理`（`url-test` 自动选延迟最低）。第 ⑦ 条 AI 仍走 `PROXY`（当前所选节点），不受该分组影响。
+- **`4726490586660054919-proxy-de-admin`**：原规则里是特定出站，这里映射为 `AI分组`（`url-test`，只收名称命中 `美国 / 新加坡 / 英国 / 德国 / DE / US` 的节点，组内自动选延迟最低）。改关键词就改 `[Proxy Group]` 里 `AI分组` 那行的 `policy-regex-filter`。
+- **兜底出站**：原 `proxy` 映射为 `[Proxy Group]` 的 `日常代理`（`url-test` 自动选延迟最低）
 - **geoip:cn**：使用 Shadowrocket 内置 GeoIP 库（`GEOIP,CN,DIRECT,no-resolve`），不展开成 CIDR 列表。带 `no-resolve` 是为了域名连接不被本地解析结果误判：原 Xray 未设 `domainStrategy`（默认 AsIs），域名不会先解析再套 `geoip:cn`；不加的话国内 DoH 解析 GitHub 等海外域名时，解析结果可能被判成 CN 而直连。
 - `bypass-system`、`skip-proxy`、`tun-excluded-routes`、DNS 等 `[General]` 项是通用默认值，可按自己习惯调整。
 
@@ -140,7 +143,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 | `private-ip.list` | `geoip:private` | 18 | `DIRECT` |
 | `cn.list` | `geosite:cn` | 6849 | `DIRECT` |
 | `ads.list` | `geosite:category-ads-all` | 918 | `REJECT` |
-| `ai.list` | `geosite:category-ai-!cn` | 238 | `PROXY` |
+| `ai.list` | `geosite:category-ai-!cn` | 238 | `AI分组` |
 | 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |
 
 - 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261215004532`；`v2fly/geoip` `geoip.dat` @ `202612050636`
@@ -150,6 +153,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.6**（2026-12-15）：新增 `[Proxy Group]`「AI分组」（`url-test`，`policy-regex-filter` 只收名称含 美国/新加坡/英国/德国 或独立英文词 DE/US 的节点，组内每 600 秒测速自动选延迟最低）；第 ⑦ 条 `ai.list` 策略由 `PROXY` 改为 `AI分组`，主配置与内联版同步生成，其余规则与「日常代理」不变。
 - **v1.0.5**（2026-12-15）：新增 `[Proxy Group]` 代理分组「日常代理」（`url-test`，正则排除信息节点，每 600 秒测速自动选延迟最低），主配置与内联版兜底规则由 `FINAL,PROXY` 改为 `FINAL,日常代理`；AI 那条仍走 `PROXY` 不变。`build.py` 同步生成分组，README 补分组说明与调整方法。
 - **v1.0.4**（2026-12-15）：`geoip:private` 的 18 条 `IP-CIDR`/`IP-CIDR6` 从主配置内联挪到独立规则集 `shadowrocket/rules/private-ip.list`，主配置改为 `RULE-SET,…/private-ip.list,DIRECT` 引用；规则行为不变，Shadowrocket 规则页从 25 行收成 8 行（每个规则集一行，URL 末尾即文件名）。`shadowrocket-inline.conf` 保持全量内联不变。
 - **v1.0.3**（2026-12-15）：新增 `v2rayn-rules.json`：v2rayN「路由设置 → 导入规则」原生格式，每条规则补上中文别名 `remarks` 与 `enabled`，出站统一为内置 `proxy`/`direct`/`block`（原 `4726490586660054919-proxy-de-admin` 在别的机器上不存在会警告）；README 补 v2rayN 导入步骤。

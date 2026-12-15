@@ -18,7 +18,9 @@
    - shadowrocket/shadowrocket-inline.conf         全量内联版（不依赖远程，直接导入）
    - README.md 内 STATS 区块
 
-两份配置都带 [Proxy Group]「日常代理」：url-test 自动选延迟最低节点，FINAL 指向它。
+两份配置都带 [Proxy Group]：
+- 「日常代理」：url-test 自动选延迟最低节点，FINAL 指向它
+- 「AI分组」：url-test，仅收名称命中 美国/新加坡/英国/德国/DE/US 的节点，AI 规则指向它
 
 加 --bump 时：仅当规则内容真的变化才递增 VERSION 并追加 Changelog（CI 用）。
 """
@@ -75,13 +77,20 @@ private-ip-answer = true
 """
 
 PROXY_GROUP_NAME = "日常代理"
+AI_GROUP_NAME = "AI分组"
+
+# AI 分组：只收名字命中这些关键词的节点，再在组内 url-test 自动选延迟最低。
+# `de` / `us` 前后限制为非英文字母，避免误伤 node / plus 这类单词；`(?i)` 忽略大小写。
+AI_GROUP_FILTER = r"(?i)(美国|新加坡|英国|德国|(?<![a-z])de(?![a-z])|(?<![a-z])us(?![a-z]))"
 
 # Shadowrocket 代理分组：url-test 自动选延迟最低的节点。
 # 用 policy-regex-filter 排除订阅里的流量/到期提示类信息节点（走 ^((?!(A|B)).)*$ 排除写法）。
 PROXY_GROUP = f"""\
 [Proxy Group]
-# {PROXY_GROUP_NAME}：自动测速，选延迟最低的节点（排除 剩余/到期/流量 等信息节点）
+# {PROXY_GROUP_NAME}：全部可用节点自动测速，选延迟最低（排除 剩余/到期/流量 等信息节点）
 {PROXY_GROUP_NAME} = url-test,policy-regex-filter=^((?!(剩余|到期|流量|套餐|官网|重置|expire|traffic)).)*$,interval=600,timeout=5,tolerance=50,url=http://www.gstatic.com/generate_204
+# {AI_GROUP_NAME}：仅名称含 美国/新加坡/英国/德国 或独立 DE/US 的节点，组内自动测速选最低
+{AI_GROUP_NAME} = url-test,policy-regex-filter={AI_GROUP_FILTER},interval=600,timeout=5,tolerance=60,url=http://www.gstatic.com/generate_204
 """
 
 
@@ -249,8 +258,8 @@ def render_conf_remote(
         f"# ⑥ geosite:category-ads-all → block（广告拦截，{stats['ads']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ads.list,REJECT",
         "",
-        f"# ⑦ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处映射为 PROXY（{stats['ai']} 条）",
-        f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ai.list,PROXY",
+        f"# ⑦ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处走 {AI_GROUP_NAME}（{stats['ai']} 条）",
+        f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ai.list,{AI_GROUP_NAME}",
         "",
         f"# ⑧ port 0-65535 → proxy（兜底）→ {PROXY_GROUP_NAME}（url-test 自动选延迟最低的节点）",
         f"FINAL,{PROXY_GROUP_NAME}",
@@ -291,9 +300,9 @@ def render_conf_inline(
     L += [f"{rtype},{value},REJECT" for rtype, value in geosite_rules["ads"]]
     L += [
         "",
-        f"# ⑦ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处映射为 PROXY（{len(geosite_rules['ai'])} 条）",
+        f"# ⑦ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处走 {AI_GROUP_NAME}（{len(geosite_rules['ai'])} 条）",
     ]
-    L += [f"{rtype},{value},PROXY" for rtype, value in geosite_rules["ai"]]
+    L += [f"{rtype},{value},{AI_GROUP_NAME}" for rtype, value in geosite_rules["ai"]]
     L += [
         "",
         f"# ⑧ port 0-65535 → proxy（兜底）→ {PROXY_GROUP_NAME}（url-test 自动选延迟最低的节点）",
@@ -320,7 +329,7 @@ def render_stats(
         ("private-ip.list", "geoip:private", geoip_count, "DIRECT"),
         ("cn.list", "geosite:cn", stats["cn"], "DIRECT"),
         ("ads.list", "geosite:category-ads-all", stats["ads"], "REJECT"),
-        ("ai.list", "geosite:category-ai-!cn", stats["ai"], "PROXY"),
+        ("ai.list", "geosite:category-ai-!cn", stats["ai"], AI_GROUP_NAME),
     ]
     L = [
         "| 规则集 | 来源标签 | 条目数 | 策略 |",
