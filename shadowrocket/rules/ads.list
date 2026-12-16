@@ -1,10 +1,9 @@
 # NAME: ads
 # SOURCE: geosite:category-ads-all @ v2fly/domain-list-community dlc.dat (v2dat 导出)
-# TOTAL: 918
+# TOTAL: 916
 DOMAIN-SUFFIX,1rx.io
 DOMAIN-SUFFIX,2mdn-cn.net
 DOMAIN-SUFFIX,2mdn.net
-DOMAIN-SUFFIX,51.la
 DOMAIN-SUFFIX,51y5.net
 DOMAIN-SUFFIX,7box.vip
 DOMAIN-SUFFIX,a.adtng.com
@@ -299,7 +298,6 @@ DOMAIN-SUFFIX,cupid.iqiyi.com
 DOMAIN-SUFFIX,cxhub.ru
 DOMAIN-SUFFIX,da.hunantv.com
 DOMAIN-SUFFIX,da.mgtv.com
-DOMAIN-SUFFIX,data.flurry.com
 DOMAIN-SUFFIX,data.mistat.india.xiaomi.com
 DOMAIN-SUFFIX,data.mistat.intl.xiaomi.com
 DOMAIN-SUFFIX,data.mistat.rus.xiaomi.com

@@ -1,6 +1,6 @@
 # NAME: cn
 # SOURCE: geosite:cn @ v2fly/domain-list-community dlc.dat (v2dat 导出)
-# TOTAL: 6849
+# TOTAL: 6848
 DOMAIN-SUFFIX,00cdn.com
 DOMAIN-SUFFIX,0123456789.com
 DOMAIN-SUFFIX,0379home.com
@@ -353,7 +353,6 @@ DOMAIN-SUFFIX,88cdn.com
 DOMAIN-SUFFIX,88cha.com
 DOMAIN-SUFFIX,8btc.com
 DOMAIN-SUFFIX,8m2.net
-DOMAIN-SUFFIX,900.la
 DOMAIN-SUFFIX,900cha.com
 DOMAIN-SUFFIX,91.com
 DOMAIN-SUFFIX,917.com
