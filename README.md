@@ -140,18 +140,19 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 |---|---|---:|---|
 | `private.list` | `geosite:private` | 132 | `DIRECT` |
 | `private-ip.list` | `geoip:private` | 18 | `DIRECT` |
-| `cn.list` | `geosite:cn` | 6848 | `DIRECT` |
+| `cn.list` | `geosite:cn` | 6851 | `DIRECT` |
 | `ads.list` | `geosite:category-ads-all` | 916 | `REJECT` |
-| `ai.list` | `geosite:category-ai-!cn` | 239 | `AI分组` |
+| `ai.list` | `geosite:category-ai-!cn` | 241 | `AI分组` |
 | 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |
 
-- 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261216034132`；`v2fly/geoip` `geoip.dat` @ `202612050636`
+- 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261216140025`；`v2fly/geoip` `geoip.dat` @ `202612050636`
 - 被丢弃的 regexp 条目：6 条（Shadowrocket 不支持正则域名规则）
 <!-- STATS:END -->
 
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.9**（2026-12-17）：跟随上游更新规则（geosite `20261216140025` / geoip `202612050636`）。
 - **v1.0.8**（2026-12-16）：跟随上游更新规则（geosite `20261216034132` / geoip `202612050636`）。
 - **v1.0.7**（2026-12-15）：「日常代理」由“除提示节点外全部节点”改为按关键词筛选：名称含 美国 / 新加坡 / 英国 / 德国 / admin，或独立英文词 DE / US（忽略大小写，前后非英文字母），仍排除 剩余/到期/流量 等提示节点；AI分组与所有分流规则、测速参数不变。
 - **v1.0.6**（2026-12-15）：新增 `[Proxy Group]`「AI分组」（`url-test`，`policy-regex-filter` 只收名称含 美国/新加坡/英国/德国 或独立英文词 DE/US 的节点，组内每 600 秒测速自动选延迟最低）；第 ⑦ 条 `ai.list` 策略由 `PROXY` 改为 `AI分组`，主配置与内联版同步生成，其余规则与「日常代理」不变。
