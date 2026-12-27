@@ -40,21 +40,23 @@
 | `.github/workflows/update.yml` | 每天自动跟随上游更新规则并递增版本 |
 | `html/` | 计划结构图与验收清单 |
 
-## 规则映射（与原 Xray 一一对应，顺序不变）
+## 规则映射（拦截段已提前到 `cn` 之前）
+
+> 为什么拦截要排在 `cn.list` 前面：`cn.list` 来自 `geosite:cn`，里面含 `zijieapi.com`、`qznovelvod.com`、`snssdk.com` 等宽后缀。Shadowrocket 自上而下命中即停，若广告拦截排在 `cn.list` 之后，红果清单 56 条里有 50 条、`ads.list` 916 条里有 449 条会先被 `cn` 匹配成 DIRECT 放行。因此实际顺序为：私有直连 → 广告拦截 → 国内直连 → AI → 兜底。
 
 | # | 原 Xray 规则 | Shadowrocket 规则 |
 |---|---|---|
 | 1 | `port=443, network=udp` → `block` | `AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT` |
 | 2 | `geosite:private` → `direct` | `RULE-SET,…/private.list,DIRECT` |
 | 3 | `geoip:private` → `direct` | `RULE-SET,…/private-ip.list,DIRECT`（18 条 `IP-CIDR` / `IP-CIDR6`，均带 `no-resolve`） |
-| 4 | `geosite:cn` → `direct` | `RULE-SET,…/cn.list,DIRECT` |
-| 5 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT,no-resolve`（Shadowrocket 内置 GeoIP 库；域名不解析后套 GEOIP） |
-| 6 | `geosite:category-ads-all` → `block` | `RULE-SET,…/ads.list,REJECT` |
-| 7 | （新增，非原 Xray 规则）红果短剧去广告 | `RULE-SET,…/hongguo.list,REJECT`（56 条精确域名，手工维护） |
+| 4 | `geosite:category-ads-all` → `block` | `RULE-SET,…/ads.list,REJECT`（提前到 `cn` 之前，否则约一半被 `cn` 抢先放行） |
+| 5 | （新增，非原 Xray 规则）红果短剧去广告 | `RULE-SET,…/hongguo.list,REJECT`（56 条精确域名，手工维护，同样排在 `cn` 之前） |
+| 6 | `geosite:cn` → `direct` | `RULE-SET,…/cn.list,DIRECT` |
+| 7 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT,no-resolve`（Shadowrocket 内置 GeoIP 库；域名不解析后套 GEOIP） |
 | 8 | `geosite:category-ai-!cn` → `4726490586660054919-proxy-de-admin` | `RULE-SET,…/ai.list,AI分组`（`url-test`，按关键词筛节点后自动选延迟最低） |
 | 9 | `port=0-65535` → `proxy` | `FINAL,日常代理`（`[Proxy Group]` 里的 `url-test` 分组，自动选延迟最低的节点） |
-| 10 | `inboundTag=direct-dns-1/2` → `direct` | 无对应，由 `[General] dns-server` 承担 |
-| 11 | `inboundTag=dns-module` → `proxy` | 无对应，由 `[General] dns-server` / `fallback-dns-server` 承担 |
+| — | `inboundTag=direct-dns-1/2` → `direct` | 无对应，由 `[General] dns-server` 承担 |
+| — | `inboundTag=dns-module` → `proxy` | 无对应，由 `[General] dns-server` / `fallback-dns-server` 承担 |
 
 类型转换：
 
@@ -104,6 +106,7 @@ AI分组 = url-test,policy-regex-filter=(?i)(美国|新加坡|英国|德国|(?<!
 ```ini
 [Rule]
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/ads.list,REJECT
+RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/hongguo.list,REJECT
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/ai.list,PROXY
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/cn.list,DIRECT
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/private.list,DIRECT
@@ -111,9 +114,11 @@ GEOIP,CN,DIRECT,no-resolve
 FINAL,PROXY
 ```
 
+> 注意：`ads.list` / `hongguo.list` 必须写在 `cn.list` 之前，否则其中大量域名会被 `cn` 先匹配成 DIRECT。
+
 ## 与原 Xray 规则的差异
 
-- **红果短剧去广告（新增）**：原 Xray 规则里没有，社区规则库也未收录红果自身广告域名，因此单独新建 `hongguo.list`（56 条精确域名，手工维护，不随上游重建）：合并 `akiralereal/ifansclub-toolkit`、`abclq/home-dns-adblock`、`smithwhere/hongguo-lite` 等来源，覆盖穿山甲广告 API、字节广告接口（`ads3/5-normal-*`）、素材签名域、插播广告视频源（`v*-reading-ad.qznovelvod.com`）与埋点上报。全部为 `DOMAIN`/`DOMAIN-SUFFIX` 精确规则，**不拦** `snssdk.com` / `zijieapi.com` 主域与正片 CDN（`reading-video`）。若出现“看广告得金币/签到”异常，删掉清单第 ④ 段（埋点 13 条）即可；完全不想要就删主配置 ⑦ 那一行。
+- **红果短剧去广告（新增）**：原 Xray 规则里没有，社区规则库也未收录红果自身广告域名，因此单独新建 `hongguo.list`（56 条精确域名，手工维护，不随上游重建）：合并 `akiralereal/ifansclub-toolkit`、`abclq/home-dns-adblock`、`smithwhere/hongguo-lite` 等来源，覆盖穿山甲广告 API、字节广告接口（`ads3/5-normal-*`）、素材签名域、插播广告视频源（`v*-reading-ad.qznovelvod.com`）与埋点上报。全部为 `DOMAIN`/`DOMAIN-SUFFIX` 精确规则，**不拦** `snssdk.com` / `zijieapi.com` 主域与正片 CDN（`reading-video`）。若出现“看广告得金币/签到”异常，删掉清单第 ④ 段（埋点 13 条）即可；完全不想要就删主配置 ⑤ 那一行。该条与 `ads.list` 都排在 `cn.list` 之前，否则会被 `cn` 的宽后缀抢先直连放行（v1.0.15 修复）。
 - **inboundTag 两条**：是 Xray 内置 DNS 模块的分流（`direct-dns-1/2` 直连解析、`dns-module` 走代理解析）。Shadowrocket 没有入站标签概念，DNS 行为由 `[General]` 的 `dns-server`（国内 DoH 直连解析）与 `fallback-dns-server` 控制，因此不生成对应规则。
 - **regexp 条目**：Shadowrocket 不支持正则域名规则，全部丢弃，条数和内容写在生成配置的末尾注释里。
 - **`4726490586660054919-proxy-de-admin`**：原规则里是特定出站，这里映射为 `AI分组`（`url-test`，只收名称命中 `美国 / 新加坡 / 英国 / 德国 / DE / US` 的节点，组内自动选延迟最低）。改关键词就改 `[Proxy Group]` 里 `AI分组` 那行的 `policy-regex-filter`。
@@ -157,6 +162,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.15**（2026-12-27）：修复拦截规则被 `cn.list` 抢先放行的顺序问题：`ads.list` 与 `hongguo.list` 从 `cn.list` 之后提前到之前（新顺序 ① UDP/443 → ② private → ③ private-ip → ④ ads → ⑤ 红果 → ⑥ cn → ⑦ GEOIP,CN → ⑧ ai → ⑨ FINAL）。此前 `cn.list` 含 `zijieapi.com` / `qznovelvod.com` / `snssdk.com` 等宽后缀，自上而下命中即停，导致红果 56 条中 50 条、`ads.list` 916 条中 449 条先被匹配为 DIRECT 放行（红果规则实际仅 6 条生效）。主配置、内联版、验收清单同步更新；规则集内容未变。
 - **v1.0.14**（2026-12-27）：新增 `shadowrocket/rules/hongguo.list`（56 条精确域名，手工维护，合并 ifansclub-toolkit / abclq/home-dns-adblock / hongguo-lite 等社区来源）精准拦截红果短剧广告：穿山甲广告 API 29 条、素材与落地页 5 条、插播广告视频源 9 条、埋点上报 13 条；主配置在 `ads.list` 后新增 `⑦ RULE-SET,…/hongguo.list,REJECT`，后续编号顺延（AI→⑧、FINAL→⑨），内联版同步展开；规则页 8 行 → 9 行。
 - **v1.0.13**（2026-12-26）：跟随上游更新规则（geosite `20261225104325` / geoip `202612050636`）。
 - **v1.0.12**（2026-12-25）：跟随上游更新规则（geosite `20261224144619` / geoip `202612050636`）。

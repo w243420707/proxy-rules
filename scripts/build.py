@@ -272,17 +272,19 @@ def render_conf_remote(
         f"# ③ geoip:private → direct（内网 IP 直连，{len(geoip_rules)} 段）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/private-ip.list,DIRECT",
         "",
-        f"# ④ geosite:cn → direct（国内域名直连，{stats['cn']} 条）",
-        f"RULE-SET,{RAW_BASE}/shadowrocket/rules/cn.list,DIRECT",
-        "",
-        "# ⑤ geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
-        "GEOIP,CN,DIRECT,no-resolve",
-        "",
-        f"# ⑥ geosite:category-ads-all → block（广告拦截，{stats['ads']} 条）",
+        f"# ④ geosite:category-ads-all → block（广告拦截，{stats['ads']} 条）",
+        "#   ⚠ 拦截必须排在 cn.list 之前：cn.list 含 zijieapi.com / qznovelvod.com 等宽后缀，",
+        "#   排在它后面会被先匹配成 DIRECT 放行。",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ads.list,REJECT",
         "",
-        f"# ⑦ 红果短剧精准去广告（手工维护，{hongguo_count} 条）",
+        f"# ⑤ 红果短剧精准去广告（手工维护，{hongguo_count} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/hongguo.list,REJECT",
+        "",
+        f"# ⑥ geosite:cn → direct（国内域名直连，{stats['cn']} 条）",
+        f"RULE-SET,{RAW_BASE}/shadowrocket/rules/cn.list,DIRECT",
+        "",
+        "# ⑦ geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
+        "GEOIP,CN,DIRECT,no-resolve",
         "",
         f"# ⑧ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处走 {AI_GROUP_NAME}（{stats['ai']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ai.list,{AI_GROUP_NAME}",
@@ -315,22 +317,23 @@ def render_conf_inline(
     L += [f"{rtype},{value},DIRECT" for rtype, value in geosite_rules["private"]]
     L += ["", f"# ③ geoip:private → direct（内网 IP 直连，{len(geoip_rules)} 段）"]
     L += geoip_lines(geoip_rules, "DIRECT")
-    L += ["", f"# ④ geosite:cn → direct（国内域名直连，{len(geosite_rules['cn'])} 条）"]
-    L += [f"{rtype},{value},DIRECT" for rtype, value in geosite_rules["cn"]]
     L += [
         "",
-        "# ⑤ geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
-        "GEOIP,CN,DIRECT,no-resolve",
-        "",
-        f"# ⑥ geosite:category-ads-all → block（广告拦截，{len(geosite_rules['ads'])} 条）",
+        f"# ④ geosite:category-ads-all → block（广告拦截，{len(geosite_rules['ads'])} 条）",
+        "#   ⚠ 拦截必须排在 cn 之前：cn 含 zijieapi.com / qznovelvod.com 等宽后缀，排在后面会被先匹配成 DIRECT 放行。",
     ]
     L += [f"{rtype},{value},REJECT" for rtype, value in geosite_rules["ads"]]
     L += [
         "",
-        f"# ⑦ 红果短剧精准去广告（手工维护，{len(hongguo_rules)} 条）",
+        f"# ⑤ 红果短剧精准去广告（手工维护，{len(hongguo_rules)} 条）",
     ]
     L += [f"{rtype},{value},REJECT" for rtype, value in hongguo_rules]
+    L += ["", f"# ⑥ geosite:cn → direct（国内域名直连，{len(geosite_rules['cn'])} 条）"]
+    L += [f"{rtype},{value},DIRECT" for rtype, value in geosite_rules["cn"]]
     L += [
+        "",
+        "# ⑦ geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
+        "GEOIP,CN,DIRECT,no-resolve",
         "",
         f"# ⑧ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处走 {AI_GROUP_NAME}（{len(geosite_rules['ai'])} 条）",
     ]
