@@ -1,0 +1,65 @@
+# NAME: hongguo
+# SOURCE: 手工维护 · 合并 ifansclub-toolkit / abclq/home-dns-adblock / hongguo-lite 等社区精确域名
+# TOTAL: 56
+# 说明: 红果短剧（com.phoenix.video）精准去广告清单，全部为精确域名，不含关键字 / 正则 / 宽泛后缀。
+#       只拦广告与上报；不拦正片 CDN（reading-video）与 snssdk.com / zijieapi.com 主域。
+# ① 穿山甲 / Pangle 广告 API 与字节广告接口（29 条）
+DOMAIN,api-access.pangolin-sdk-toutiao.com
+DOMAIN,api-access.pangolin-sdk-toutiao1.com
+DOMAIN,api-access.pangolin-sdk-toutiao2.com
+DOMAIN,api-access.pangolin-sdk-toutiao3.com
+DOMAIN,api-access.pangolin-sdk-toutiao4.com
+DOMAIN,api-access.pangolin-sdk-toutiao5.com
+DOMAIN,api-access.pangolin-sdk-toutiao-b.com
+DOMAIN,gromore.pangolin-sdk-toutiao.com
+DOMAIN-SUFFIX,pangle.io
+DOMAIN,ads.zijieapi.com
+DOMAIN,ad.zijieapi.com
+DOMAIN,ads3-normal.zijieapi.com
+DOMAIN,ads3-normal-hl.zijieapi.com
+DOMAIN,ads3-normal-lf.zijieapi.com
+DOMAIN,ads3-normal-lq.zijieapi.com
+DOMAIN,ads5-normal.zijieapi.com
+DOMAIN,ads5-normal-hl.zijieapi.com
+DOMAIN,ads5-normal-lf.zijieapi.com
+DOMAIN,ads5-normal-lq.zijieapi.com
+DOMAIN,p1-be-pack-sign.pglstatp-toutiao.com
+DOMAIN,p2-be-pack-sign.pglstatp-toutiao.com
+DOMAIN,p3-be-pack-sign.pglstatp-toutiao.com
+DOMAIN,p4-be-pack-sign.pglstatp-toutiao.com
+DOMAIN,p5-be-pack-sign.pglstatp-toutiao.com
+DOMAIN,p6-be-pack-sign.pglstatp-toutiao.com
+DOMAIN,lf3-ad-union-sdk.pglstatp-toutiao.com
+DOMAIN,lf6-ad-union-sdk.pglstatp-toutiao.com
+DOMAIN,sf16-static.i18n-pglstatp.com
+DOMAIN,sf3-fe-tos.pglstatp-toutiao.com
+# ② 广告素材签名与落地跳转（5 条）
+DOMAIN,p3-ad-sign.byteimg.com
+DOMAIN,p6-ad-sign.byteimg.com
+DOMAIN,p9-ad-sign.byteimg.com
+DOMAIN,praisewindow.ugsdk.cn
+DOMAIN,zlink.ugsdk.cn
+# ③ 剧集插播广告视频源（9 条，只拦 -reading-ad，正片 reading-video 放行）
+DOMAIN,v5-reading-ad.qznovelvod.com
+DOMAIN,v6-reading-ad.qznovelvod.com
+DOMAIN,v9-reading-ad.qznovelvod.com
+DOMAIN,v11-reading-ad.qznovelvod.com
+DOMAIN,v13-reading-ad.qznovelvod.com
+DOMAIN,v26-reading-ad.qznovelvod.com
+DOMAIN,v96-reading-ad.qznovelvod.com
+DOMAIN,v5-bd-daily-reading-ad.qznovelvod.com
+DOMAIN,v5-se-sjy-daily-reading-ad.qznovelvod.com
+# ④ 埋点上报（13 条，金币 / 签到异常时整段删除）
+DOMAIN,log3-applog-lf.fqnovel.com
+DOMAIN,log5-applog-hl.fqnovel.com
+DOMAIN,log5-applog-lf.fqnovel.com
+DOMAIN,mon3-misc-lf.fqnovel.com
+DOMAIN,mon11-misc-hl.fqnovel.com
+DOMAIN,mon11-misc-lf.fqnovel.com
+DOMAIN,rtlog3-applog-hl.fqnovel.com
+DOMAIN,rtlog3-applog-lf.fqnovel.com
+DOMAIN,rtlog5-applog-hl.fqnovel.com
+DOMAIN,rtlog5-applog-lf.fqnovel.com
+DOMAIN,i-lq.snssdk.com
+DOMAIN,is.snssdk.com
+DOMAIN,is-lq.snssdk.com

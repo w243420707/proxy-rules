@@ -67,7 +67,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">验收清单 · v1.0.7</div>
+    <div class="kicker">验收清单 · v1.0.14</div>
     <h1>上线后照着勾完即可</h1>
     <p class="lead">先确认仓库文件可访问，再按「远程版 → 两个分组 → 功能自测 → 内联兜底 → 自动更新」逐步验收。</p>
   </header>
@@ -88,14 +88,14 @@
     <h2><span class="stepno">1</span>仓库文件可访问</h2>
     <p class="hint">浏览器或命令行打开下面 5 个链接，都应返回正常内容（HTTP 200，不是 404）。</p>
     <label class="item"><input type="checkbox"><span class="body">主配置可访问<small><code>https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/shadowrocket.conf</code></small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">5 个规则集可访问<small><code>…/shadowrocket/rules/</code> 下：<code>private.list</code> · <code>private-ip.list</code> · <code>cn.list</code> · <code>ads.list</code> · <code>ai.list</code></small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">6 个规则集可访问<small><code>…/shadowrocket/rules/</code> 下：<code>private.list</code> · <code>private-ip.list</code> · <code>cn.list</code> · <code>ads.list</code> · <code>hongguo.list</code> · <code>ai.list</code></small></span></label>
     <label class="item"><input type="checkbox"><span class="body">内联版可下载<small><code>…/shadowrocket/shadowrocket-inline.conf</code></small></span></label>
   </section>
 
   <section class="card">
     <h2><span class="stepno">2</span>导入远程版配置（推荐）</h2>
     <label class="item"><input type="checkbox"><span class="body">Shadowrocket → 配置 → 添加配置 → 从 URL 下载<small>填入主配置链接；下载完成后点「使用配置」并开启连接。</small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">规则页只显示 8 行<small>应看到 5 条 <code>RULE-SET</code>（private / private-ip / cn / ads / ai）、<code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,日常代理</code>。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">规则页只显示 9 行<small>应看到 6 条 <code>RULE-SET</code>（private / private-ip / cn / ads / hongguo / ai）、<code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,日常代理</code>。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">代理分组页出现「日常代理」<small>组内只应出现名字含 美国 / 新加坡 / 英国 / 德国 / admin，或独立英文词 DE / US 的节点（忽略大小写，不能是 node、plus、update 这类词的一部分）；名称含 剩余 / 到期 / 流量 / 套餐 / 官网 / 重置 的提示节点被排除。类型为 url-test（自动选延迟最低）。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">「日常代理」组内能看到延迟数值并自动选中一个节点<small>等 10–30 秒让它测速；若组内为空，说明没有订阅/节点，先添加节点。可在分组页点「测试」手动触发。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">代理分组页出现「AI分组」<small>组内只应出现名字含 美国 / 新加坡 / 英国 / 德国，或独立英文词 DE / US 的节点（忽略大小写，不能是 node、plus 这类词的一部分）；类型为 url-test，自动选延迟最低。</small></span></label>
@@ -112,17 +112,18 @@
         <tr><td>内网 IP</td><td>访问路由器后台 <code>192.168.1.1</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>IP-CIDR,192.168.0.0/16</code>（来自 <code>private-ip.list</code>）</td></tr>
         <tr><td>内网域名</td><td>访问 <code>localhost</code> 或 <code>router.asus.com</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>private.list</code></td></tr>
         <tr><td>广告域名</td><td>打开 <code>doubleclick.net</code></td><td><span class="tag t-reject">REJECT</span> 命中 <code>ads.list</code></td></tr>
+        <tr><td>红果短剧广告</td><td>完全退出红果后重开，刷 2–3 集</td><td><span class="tag t-reject">REJECT</span> 命中 <code>hongguo.list</code>（如 <code>ads3-normal-lf.zijieapi.com</code>、<code>v5-reading-ad.qznovelvod.com</code>），正片播放正常</td></tr>
         <tr><td>AI 服务</td><td>打开 <code>chatgpt.com</code> / <code>claude.ai</code></td><td><span class="tag t-proxy">AI分组</span> 命中 <code>ai.list</code>，走「AI分组」里延迟最低的节点</td></tr>
         <tr><td>其他海外域名</td><td>打开 <code>example.com</code></td><td><span class="tag t-proxy">PROXY</span> 命中 <code>FINAL</code>，走「日常代理」组里延迟最低的节点</td></tr>
         <tr><td>QUIC / UDP 443</td><td>打开 YouTube 播放视频</td><td><span class="tag t-reject">REJECT</span> 命中 <code>AND…(DST-PORT,443)</code>，视频正常走 TCP 播放</td></tr>
       </tbody>
     </table>
-    <label class="item" style="margin-top:8px"><input type="checkbox"><span class="body">以上 7 项全部符合预期<small>可在「首页 → 全局路由 → 配置」并查看「日志 → 连接」确认命中规则名。</small></span></label>
+    <label class="item" style="margin-top:8px"><input type="checkbox"><span class="body">以上 8 项全部符合预期<small>可在「首页 → 全局路由 → 配置」并查看「日志 → 连接」确认命中规则名。</small></span></label>
   </section>
 
   <section class="card">
     <h2><span class="stepno">4</span>内联版兜底（可选）</h2>
-    <label class="item"><input type="checkbox"><span class="body">把 <code>shadowrocket-inline.conf</code> 传到手机，用 Shadowrocket 打开导入<small>它是同一套规则的离线全量版（8167 行），不依赖 GitHub raw。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">把 <code>shadowrocket-inline.conf</code> 传到手机，用 Shadowrocket 打开导入<small>它是同一套规则的离线全量版（8235 行），不依赖 GitHub raw。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">启用内联版后，重复第 3 步的抽查（至少 2 项）结果一致<small>用于确认两份配置行为一致。</small></span></label>
   </section>
 
@@ -135,7 +136,7 @@
   <section class="card">
     <h2><span class="stepno">6</span>收尾确认</h2>
     <label class="item"><input type="checkbox"><span class="body"><code>v2rayn.json</code> 与最初贴的那段 Xray 规则完全一致<small>原始规则已原样存档，可随时对照或回填到 V2RayN。</small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">README 统计数字与实际一致（132 / 18 / 6849 / 918 / 238）<small>private / private-ip / cn / ads / ai，可在仓库首页对照「统计」一节。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">README 统计数字与实际一致（132 / 18 / 6857 / 916 / 56 / 253）<small>private / private-ip / cn / ads / hongguo / ai，可在仓库首页对照「统计」一节。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">v2rayN 用 <code>v2rayn-rules.json</code> 导入，10 条规则中文别名齐全<small>路由设置 → 导入规则 → 从剪贴板；别名不再空白，出站为内置 proxy/direct/block。</small></span></label>
   </section>
 
@@ -146,7 +147,7 @@
     var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]'));
     var bar = document.getElementById('bar');
     var pct = document.getElementById('pct');
-    var KEY = 'proxy-rules-checklist-v107';
+    var KEY = 'proxy-rules-checklist-v1014';
     function render() {
       var done = boxes.filter(function (b) { return b.checked; }).length;
       var p = boxes.length ? Math.round(done * 100 / boxes.length) : 0;

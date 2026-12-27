@@ -34,6 +34,7 @@
 | `shadowrocket/rules/private-ip.list` | `geoip:private` → 18 条 `IP-CIDR` / `IP-CIDR6`（带 `no-resolve`） |
 | `shadowrocket/rules/cn.list` | `geosite:cn` → `DOMAIN-SUFFIX` / `DOMAIN` |
 | `shadowrocket/rules/ads.list` | `geosite:category-ads-all` → `DOMAIN-SUFFIX` / `DOMAIN` |
+| `shadowrocket/rules/hongguo.list` | 红果短剧精准去广告（56 条精确域名，手工维护：穿山甲广告 API / 素材签名 / 插播广告视频 / 埋点） |
 | `shadowrocket/rules/ai.list` | `geosite:category-ai-!cn` → `DOMAIN-SUFFIX` / `DOMAIN` |
 | `scripts/build.py` | 生成脚本：下载最新数据 → v2dat 解包 → 生成规则 |
 | `.github/workflows/update.yml` | 每天自动跟随上游更新规则并递增版本 |
@@ -49,10 +50,11 @@
 | 4 | `geosite:cn` → `direct` | `RULE-SET,…/cn.list,DIRECT` |
 | 5 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT,no-resolve`（Shadowrocket 内置 GeoIP 库；域名不解析后套 GEOIP） |
 | 6 | `geosite:category-ads-all` → `block` | `RULE-SET,…/ads.list,REJECT` |
-| 7 | `geosite:category-ai-!cn` → `4726490586660054919-proxy-de-admin` | `RULE-SET,…/ai.list,AI分组`（`url-test`，按关键词筛节点后自动选延迟最低） |
-| 8 | `port=0-65535` → `proxy` | `FINAL,日常代理`（`[Proxy Group]` 里的 `url-test` 分组，自动选延迟最低的节点） |
-| 9 | `inboundTag=direct-dns-1/2` → `direct` | 无对应，由 `[General] dns-server` 承担 |
-| 10 | `inboundTag=dns-module` → `proxy` | 无对应，由 `[General] dns-server` / `fallback-dns-server` 承担 |
+| 7 | （新增，非原 Xray 规则）红果短剧去广告 | `RULE-SET,…/hongguo.list,REJECT`（56 条精确域名，手工维护） |
+| 8 | `geosite:category-ai-!cn` → `4726490586660054919-proxy-de-admin` | `RULE-SET,…/ai.list,AI分组`（`url-test`，按关键词筛节点后自动选延迟最低） |
+| 9 | `port=0-65535` → `proxy` | `FINAL,日常代理`（`[Proxy Group]` 里的 `url-test` 分组，自动选延迟最低的节点） |
+| 10 | `inboundTag=direct-dns-1/2` → `direct` | 无对应，由 `[General] dns-server` 承担 |
+| 11 | `inboundTag=dns-module` → `proxy` | 无对应，由 `[General] dns-server` / `fallback-dns-server` 承担 |
 
 类型转换：
 
@@ -75,7 +77,7 @@ AI分组 = url-test,policy-regex-filter=(?i)(美国|新加坡|英国|德国|(?<!
 ```
 
 - `日常代理`：`url-test`，只收名称命中 `美国`、`新加坡`、`英国`、`德国`、`admin`，或作为独立英文词出现的 `DE` / `US`（忽略大小写，前后不能紧挨其他英文字母）的节点；仍排除名称含「剩余 / 到期 / 流量 / 套餐 / 官网 / 重置 / expire / traffic」的提示节点。每 600 秒通过 `http://www.gstatic.com/generate_204` 测速一次，自动选延迟最低的节点（5 秒超时，切换容忍 50）。`FINAL,日常代理` 让兜底流量走它。
-- `AI分组`：`url-test`，只收名称命中 `美国`、`新加坡`、`英国`、`德国`，或作为独立英文词出现的 `DE` / `US`（忽略大小写，前后不能紧挨其他英文字母）的节点；在组内每 600 秒测速一次，自动选延迟最低（切换容忍 60）。第 ⑦ 条 `ai.list` 的 AI 流量走它。
+- `AI分组`：`url-test`，只收名称命中 `美国`、`新加坡`、`英国`、`德国`，或作为独立英文词出现的 `DE` / `US`（忽略大小写，前后不能紧挨其他英文字母）的节点；在组内每 600 秒测速一次，自动选延迟最低（切换容忍 60）。第 ⑧ 条 `ai.list` 的 AI 流量走它。
 - 两个分组的成员完全由关键词决定，订阅新增或改名后自动重新匹配；如果某个组为空，说明订阅里没有名字命中该组关键词的节点，补关键词即可。
 - Shadowrocket 的 `url-test` 分组不能在 App 内手动勾选成员；想手动挑节点，把 `url-test` 换成 `select`，保存后到「代理分组 → 对应分组」里选择。
 - 节点很多时测速略耗电，把 `interval` 调大（单位秒）；手动选择可能被重新下载仓库配置覆盖。
@@ -111,6 +113,7 @@ FINAL,PROXY
 
 ## 与原 Xray 规则的差异
 
+- **红果短剧去广告（新增）**：原 Xray 规则里没有，社区规则库也未收录红果自身广告域名，因此单独新建 `hongguo.list`（56 条精确域名，手工维护，不随上游重建）：合并 `akiralereal/ifansclub-toolkit`、`abclq/home-dns-adblock`、`smithwhere/hongguo-lite` 等来源，覆盖穿山甲广告 API、字节广告接口（`ads3/5-normal-*`）、素材签名域、插播广告视频源（`v*-reading-ad.qznovelvod.com`）与埋点上报。全部为 `DOMAIN`/`DOMAIN-SUFFIX` 精确规则，**不拦** `snssdk.com` / `zijieapi.com` 主域与正片 CDN（`reading-video`）。若出现“看广告得金币/签到”异常，删掉清单第 ④ 段（埋点 13 条）即可；完全不想要就删主配置 ⑦ 那一行。
 - **inboundTag 两条**：是 Xray 内置 DNS 模块的分流（`direct-dns-1/2` 直连解析、`dns-module` 走代理解析）。Shadowrocket 没有入站标签概念，DNS 行为由 `[General]` 的 `dns-server`（国内 DoH 直连解析）与 `fallback-dns-server` 控制，因此不生成对应规则。
 - **regexp 条目**：Shadowrocket 不支持正则域名规则，全部丢弃，条数和内容写在生成配置的末尾注释里。
 - **`4726490586660054919-proxy-de-admin`**：原规则里是特定出站，这里映射为 `AI分组`（`url-test`，只收名称命中 `美国 / 新加坡 / 英国 / 德国 / DE / US` 的节点，组内自动选延迟最低）。改关键词就改 `[Proxy Group]` 里 `AI分组` 那行的 `policy-regex-filter`。
@@ -121,6 +124,7 @@ FINAL,PROXY
 ## 数据更新
 
 - `geosite` 数据跟随 [`v2fly/domain-list-community`](https://github.com/v2fly/domain-list-community) 的 `dlc.dat` 更新；`geoip` 跟随 [`v2fly/geoip`](https://github.com/v2fly/geoip) 更新。
+- `shadowrocket/rules/hongguo.list` 是手工维护清单，生成脚本只读取不覆盖，上游更新不会改动它。
 - `.github/workflows/update.yml` 每天检查一次：重新下载最新数据、用 v2dat 解包、重新生成规则；**仅当规则内容变化时**才递增 `VERSION` 的 patch 号、写入下方 Changelog 并提交。
 - 也可手动触发：Actions → Update rules → Run workflow。
 
@@ -142,6 +146,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 | `private-ip.list` | `geoip:private` | 18 | `DIRECT` |
 | `cn.list` | `geosite:cn` | 6857 | `DIRECT` |
 | `ads.list` | `geosite:category-ads-all` | 916 | `REJECT` |
+| `hongguo.list` | `手工维护（红果短剧）` | 56 | `REJECT` |
 | `ai.list` | `geosite:category-ai-!cn` | 253 | `AI分组` |
 | 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |
 
@@ -152,6 +157,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.14**（2026-12-27）：新增 `shadowrocket/rules/hongguo.list`（56 条精确域名，手工维护，合并 ifansclub-toolkit / abclq/home-dns-adblock / hongguo-lite 等社区来源）精准拦截红果短剧广告：穿山甲广告 API 29 条、素材与落地页 5 条、插播广告视频源 9 条、埋点上报 13 条；主配置在 `ads.list` 后新增 `⑦ RULE-SET,…/hongguo.list,REJECT`，后续编号顺延（AI→⑧、FINAL→⑨），内联版同步展开；规则页 8 行 → 9 行。
 - **v1.0.13**（2026-12-26）：跟随上游更新规则（geosite `20261225104325` / geoip `202612050636`）。
 - **v1.0.12**（2026-12-25）：跟随上游更新规则（geosite `20261224144619` / geoip `202612050636`）。
 - **v1.0.11**（2026-12-21）：跟随上游更新规则（geosite `20261220104844` / geoip `202612050636`）。

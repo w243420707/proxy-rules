@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>红果短剧精准去广告 · 实施计划</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--fg:#e8ecf2;--muted:#9aa4b2;--accent:#6ea8fe;--warn:#f2c14e;--ok:#5fd08a;--bad:#f07c7c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  main{max-width:980px;margin:0 auto;padding:36px 24px 64px}
+  .kicker{color:var(--accent);letter-spacing:.08em;font-size:12px;text-transform:uppercase}
+  h1{margin:6px 0 4px;font-size:25px;font-weight:650}
+  .lead{color:var(--muted);margin:0 0 24px}
+  .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:22px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px}
+  .step .n{font-size:11px;color:var(--accent);font-weight:600}
+  .step h3{margin:4px 0 6px;font-size:13.5px}
+  .step p{margin:0;color:var(--muted);font-size:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:15px}
+  pre{background:#0b0d12;border:1px solid var(--line);border-radius:8px;padding:12px;margin:0 0 8px;overflow:auto;font-size:12px;line-height:1.6;color:#d7e2f2}
+  code{background:#0b0d12;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500}
+  .note{padding:12px 14px;border-left:3px solid var(--warn);background:rgba(242,193,78,.07);border-radius:0 8px 8px 0;color:#e9dfc2;font-size:13px;margin-bottom:14px}
+  .src{display:grid;grid-template-columns:1fr 34px 1.15fr;gap:10px;align-items:center;margin-bottom:14px}
+  .col{display:flex;flex-direction:column;gap:8px}
+  .box{background:#0b0d12;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .box b{font-size:13px}
+  .box span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .arrow{color:var(--accent);font-size:22px;text-align:center;line-height:1}
+  .out{border-color:#2f4a6e;background:rgba(110,168,254,.06)}
+  .out b{color:var(--accent)}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin:0 6px 6px 0}
+  .pill.ok{color:var(--ok);border-color:rgba(95,208,138,.4)}
+  .pill.bad{color:var(--bad);border-color:rgba(240,124,124,.4)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  ul{margin:6px 0 0;padding-left:18px}
+  li{margin:4px 0;color:#cfd6e0;font-size:13px}
+  .k{color:var(--ok)} .r{color:var(--bad)}
+  @media(max-width:860px){.flow{grid-template-columns:1fr 1fr}.src{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">proxy-rules · 实施计划</div>
+  <h1>新增「红果短剧」精准去广告清单</h1>
+  <p class="lead">把 3 个社区来源的精确域名合并成一份自维护的 <code>hongguo.list</code>，主配置在广告规则后加一行 <code>RULE-SET</code> 指向它；不改上游每日生成逻辑，也不动分组与其它规则。</p>
+
+  <div class="flow">
+    <div class="step"><div class="n">01</div><h3>合并去重</h3><p>3 个来源取并集，只留精确域名，去重后 56 条。</p></div>
+    <div class="step"><div class="n">02</div><h3>分 4 类</h3><p>SDK/API、素材落地、插播广告视频、埋点上报。</p></div>
+    <div class="step"><div class="n">03</div><h3>新建清单</h3><p><code>shadowrocket/rules/hongguo.list</code>，手工维护，不被 build 覆盖。</p></div>
+    <div class="step"><div class="n">04</div><h3>接入配置</h3><p>ads 后插一行 REJECT；内联版展开；后续编号顺延。</p></div>
+    <div class="step"><div class="n">05</div><h3>重建校验</h3><p>两版逐条一致、规则页 9 行；文档与版本同步。</p></div>
+  </div>
+
+  <div class="card">
+    <h2>来源 → 合并结果</h2>
+    <div class="src">
+      <div class="col">
+        <div class="box"><b>akiralereal/ifansclub-toolkit</b><span>红果实验模块 17 条精确域 + core 字节广告 10 条</span></div>
+        <div class="box"><b>abclq/home-dns-adblock</b><span>75 条精确域中取红果/番茄相关：qznovelvod 9、fqnovel 10、pangle.io 等</span></div>
+        <div class="box"><b>smithwhere/hongguo-lite · chess99 gist</b><span>补 <code>ads.zijieapi.com</code>、<code>zlink.ugsdk.cn</code>、<code>pglstatp</code> 变体</span></div>
+      </div>
+      <div class="arrow">➜</div>
+      <div class="col">
+        <div class="box out"><b>hongguo.list · 56 条精确域名</b><span>全部 <code>DOMAIN</code> / <code>DOMAIN-SUFFIX</code>，零关键字、零正则、零宽泛后缀。其中 23 条已在上游 ads.list 里，清单保持自包含；净新增 33 条。</span></div>
+        <div>
+          <span class="pill">SDK/API 29</span><span class="pill">素材/落地 5</span><span class="pill">插播视频 9</span><span class="pill">埋点 13</span>
+        </div>
+      </div>
+    </div>
+
+    <table>
+      <tr><th>分组</th><th>条数</th><th>代表域名</th><th>作用 / 默认</th></tr>
+      <tr><td>广告 SDK / API</td><td>29</td><td><code>api-access.pangolin-sdk-toutiao{1..5,-b}.com</code><br><code>ads3/5-normal-{hl,lf,lq}.zijieapi.com</code><br><code>gromore.pangolin-sdk-toutiao.com</code>、<code>p1~p6-be-pack-sign.pglstatp-toutiao.com</code></td><td>开屏、贴片广告下发</td></tr>
+      <tr><td>素材 / 落地页</td><td>5</td><td><code>p3/p6/p9-ad-sign.byteimg.com</code><br><code>praisewindow.ugsdk.cn</code>、<code>zlink.ugsdk.cn</code></td><td>广告素材签名、点击跳转</td></tr>
+      <tr><td>插播广告视频</td><td>9</td><td><code>v*-reading-ad.qznovelvod.com</code>（含 <code>v5-bd-daily</code>、<code>v5-se-sjy-daily</code>）</td><td>剧集插播视频源；只拦 <code>-ad</code>，正片 <code>reading-video</code> 不受影响</td></tr>
+      <tr><td>埋点上报</td><td>13</td><td><code>*-misc*.fqnovel.com</code>、<code>*-applog-lf.fqnovel.com</code>、<code>i-lq/is/is-lq.snssdk.com</code></td><td>减少上报；默认启用，金币/签到异常时整段删</td></tr>
+    </table>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>改哪些文件</h2>
+      <ul>
+        <li><b>新增</b> <code>shadowrocket/rules/hongguo.list</code>（分 4 段注释，手工维护）</li>
+        <li><code>scripts/build.py</code>：两个渲染函数各加一组规则行（remote 一行 RULE-SET / inline 展开 56 行）；stats 增加一行，条数从该文件实读；原 ⑦⑧ 顺延 ⑧⑨</li>
+        <li><code>shadowrocket.conf</code> / <code>shadowrocket-inline.conf</code>：重新生成</li>
+        <li><code>README.md</code>：映射表、文件说明、统计表、Changelog</li>
+        <li><code>VERSION</code>：patch +1；<code>html/checklist.html</code> 更新验收步骤</li>
+      </ul>
+      <pre>[Rule]
+...
+# ⑥ geosite:category-ads-all → REJECT（916 条）
+RULE-SET,…/ads.list,REJECT
+# ⑦ 红果短剧精准去广告（56 条）
+RULE-SET,…/hongguo.list,REJECT
+# ⑧ AI … → AI分组
+# ⑨ FINAL → 日常代理</pre>
+    </div>
+
+    <div class="card">
+      <h2>不用哪些 &amp; 风险</h2>
+      <p style="margin:0 0 6px;color:var(--muted);font-size:13px">刻意不纳入：</p>
+      <ul>
+        <li><span class="r">✕</span> <code>dns.alidns.com</code> / <code>doh.pub</code>：DNS 服务，拦了会断解析</li>
+        <li><span class="r">✕</span> 8 个随机落地域（<code>comfylink.com</code> 等）：置信度低</li>
+        <li><span class="r">✕</span> 小红书 / 腾讯 / 抖音直播 / <code>minigame*</code>：非红果，扩大影响面</li>
+        <li><span class="r">✕</span> 不拦 <code>snssdk.com</code>、<code>zijieapi.com</code> 主域与正片 CDN</li>
+      </ul>
+      <p style="margin:8px 0 6px;color:var(--muted);font-size:13px">风险与回滚：</p>
+      <ul>
+        <li>“看广告得金币/签到”可能失效（红果金币已陆续下线）→ 删埋点段</li>
+        <li>已缓存的广告仍可能出现，不保证 100% 清净</li>
+        <li>回滚：删掉主配置 <code>hongguo.list</code> 那一行并更新配置</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note"><b>验收预告：</b>更新配置后，规则页应为 <b>9 行</b>且出现 <code>hongguo.list</code>；打开红果刷几集，连接日志里应看到上述域名命中 <code>hongguo.list</code> 的 <code>REJECT</code>，同时正片播放、切集正常。</div>
+</main>
+</body>
+</html>
