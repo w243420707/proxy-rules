@@ -1,6 +1,6 @@
 # NAME: ads
 # SOURCE: geosite:category-ads-all @ v2fly/domain-list-community dlc.dat (v2dat 导出)
-# TOTAL: 904
+# TOTAL: 905
 DOMAIN-SUFFIX,1rx.io
 DOMAIN-SUFFIX,2mdn-cn.net
 DOMAIN-SUFFIX,2mdn.net
@@ -123,6 +123,7 @@ DOMAIN-SUFFIX,ads.yandex.ru
 DOMAIN-SUFFIX,ads.yandex
 DOMAIN-SUFFIX,ads.youtube.com
 DOMAIN-SUFFIX,adsadvisor.io
+DOMAIN-SUFFIX,adsbygoogle.com
 DOMAIN-SUFFIX,adscdn.baidu.com
 DOMAIN-SUFFIX,adsclick.qq.com
 DOMAIN-SUFFIX,adse.wsa.ximalaya.com

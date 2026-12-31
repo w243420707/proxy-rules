@@ -149,19 +149,20 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 |---|---|---:|---|
 | `private.list` | `geosite:private` | 132 | `DIRECT` |
 | `private-ip.list` | `geoip:private` | 18 | `DIRECT` |
-| `cn.list` | `geosite:cn` | 6879 | `DIRECT` |
-| `ads.list` | `geosite:category-ads-all` | 904 | `REJECT` |
+| `cn.list` | `geosite:cn` | 6881 | `DIRECT` |
+| `ads.list` | `geosite:category-ads-all` | 905 | `REJECT` |
 | `hongguo.list` | `手工维护（红果短剧）` | 56 | `REJECT` |
-| `ai.list` | `geosite:category-ai-!cn` | 256 | `AI分组` |
+| `ai.list` | `geosite:category-ai-!cn` | 257 | `AI分组` |
 | 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |
 
-- 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261229083857`；`v2fly/geoip` `geoip.dat` @ `202612050636`
+- 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261230135531`；`v2fly/geoip` `geoip.dat` @ `202612300344`
 - 被丢弃的 regexp 条目：6 条（Shadowrocket 不支持正则域名规则）
 <!-- STATS:END -->
 
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.18**（2026-12-31）：跟随上游更新规则（geosite `20261230135531` / geoip `202612300344`）。
 - **v1.0.17**（2026-12-30）：跟随上游更新规则（geosite `20261229083857` / geoip `202612050636`）。
 - **v1.0.16**（2026-12-29）：跟随上游更新规则（geosite `20261229021930` / geoip `202612050636`）。
 - **v1.0.15**（2026-12-27）：修复拦截规则被 `cn.list` 抢先放行的顺序问题：`ads.list` 与 `hongguo.list` 从 `cn.list` 之后提前到之前（新顺序 ① UDP/443 → ② private → ③ private-ip → ④ ads → ⑤ 红果 → ⑥ cn → ⑦ GEOIP,CN → ⑧ ai → ⑨ FINAL）。此前 `cn.list` 含 `zijieapi.com` / `qznovelvod.com` / `snssdk.com` 等宽后缀，自上而下命中即停，导致红果 56 条中 50 条、`ads.list` 916 条中 449 条先被匹配为 DIRECT 放行（红果规则实际仅 6 条生效）。主配置、内联版、验收清单同步更新；规则集内容未变。
