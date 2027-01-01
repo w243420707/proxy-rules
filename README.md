@@ -149,19 +149,20 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 |---|---|---:|---|
 | `private.list` | `geosite:private` | 132 | `DIRECT` |
 | `private-ip.list` | `geoip:private` | 18 | `DIRECT` |
-| `cn.list` | `geosite:cn` | 6881 | `DIRECT` |
+| `cn.list` | `geosite:cn` | 6987 | `DIRECT` |
 | `ads.list` | `geosite:category-ads-all` | 905 | `REJECT` |
 | `hongguo.list` | `手工维护（红果短剧）` | 56 | `REJECT` |
 | `ai.list` | `geosite:category-ai-!cn` | 257 | `AI分组` |
 | 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |
 
-- 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261230135531`；`v2fly/geoip` `geoip.dat` @ `202612300344`
+- 上游数据：`v2fly/domain-list-community` `dlc.dat` @ `20261231063245`；`v2fly/geoip` `geoip.dat` @ `202612300344`
 - 被丢弃的 regexp 条目：6 条（Shadowrocket 不支持正则域名规则）
 <!-- STATS:END -->
 
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.19**（2027-01-01）：跟随上游更新规则（geosite `20261231063245` / geoip `202612300344`）。
 - **v1.0.18**（2026-12-31）：跟随上游更新规则（geosite `20261230135531` / geoip `202612300344`）。
 - **v1.0.17**（2026-12-30）：跟随上游更新规则（geosite `20261229083857` / geoip `202612050636`）。
 - **v1.0.16**（2026-12-29）：跟随上游更新规则（geosite `20261229021930` / geoip `202612050636`）。
