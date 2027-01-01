@@ -15,6 +15,7 @@
    - shadowrocket/rules/{private,cn,ads,ai}.list   RULE-SET 规则集（行内不带策略）
    - shadowrocket/rules/private-ip.list            geoip:private 的 IP-CIDR 规则集
    - shadowrocket/rules/hongguo.list               红果短剧精准去广告（手工维护，本脚本只读取不覆盖）
+   - shadowrocket/rules/fanqie.list                番茄小说精准去广告（手工维护，本脚本只读取不覆盖）
    - shadowrocket/shadowrocket.conf                主配置（远程引用上面 6 个规则集）
    - shadowrocket/shadowrocket-inline.conf         全量内联版（不依赖远程，直接导入）
    - README.md 内 STATS 区块
@@ -41,7 +42,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / ".cache"
 RULES_DIR = ROOT / "shadowrocket" / "rules"
-HONGGUO_FILE = RULES_DIR / "hongguo.list"
+# 手工维护的精确域名清单：只读取不覆盖，生成时按此顺序插在 ads 之后、cn 之前。
+# (清单名, 标题, 统计表来源列)
+CUSTOM_LISTS = [
+    ("hongguo", "红果短剧精准去广告", "手工维护（红果短剧）"),
+    ("fanqie", "番茄小说精准去广告", "手工维护（番茄小说）"),
+]
+
+CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
 CONF_REMOTE = ROOT / "shadowrocket" / "shadowrocket.conf"
 CONF_INLINE = ROOT / "shadowrocket" / "shadowrocket-inline.conf"
 VERSION_FILE = ROOT / "VERSION"
@@ -259,37 +267,43 @@ def render_conf_remote(
     geoip_rules: list[tuple[str, str]],
     stats: dict[str, int],
     regexps: list[str],
-    hongguo_count: int,
+    custom_counts: dict[str, int],
 ) -> str:
+    no = iter(CIRCLED)
     L: list[str] = [GENERAL.rstrip(), "", PROXY_GROUP.rstrip(), "", "[Rule]"]
     L += [
-        "# ① 阻断 UDP/443（QUIC） ← Xray: port=443 network=udp → block",
+        f"# {next(no)} 阻断 UDP/443（QUIC） ← Xray: port=443 network=udp → block",
         "AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT",
         "",
-        f"# ② geosite:private → direct（内网域名直连，{stats['private']} 条）",
+        f"# {next(no)} geosite:private → direct（内网域名直连，{stats['private']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/private.list,DIRECT",
         "",
-        f"# ③ geoip:private → direct（内网 IP 直连，{len(geoip_rules)} 段）",
+        f"# {next(no)} geoip:private → direct（内网 IP 直连，{len(geoip_rules)} 段）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/private-ip.list,DIRECT",
         "",
-        f"# ④ geosite:category-ads-all → block（广告拦截，{stats['ads']} 条）",
+        f"# {next(no)} geosite:category-ads-all → block（广告拦截，{stats['ads']} 条）",
         "#   ⚠ 拦截必须排在 cn.list 之前：cn.list 含 zijieapi.com / qznovelvod.com 等宽后缀，",
         "#   排在它后面会被先匹配成 DIRECT 放行。",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ads.list,REJECT",
         "",
-        f"# ⑤ 红果短剧精准去广告（手工维护，{hongguo_count} 条）",
-        f"RULE-SET,{RAW_BASE}/shadowrocket/rules/hongguo.list,REJECT",
-        "",
-        f"# ⑥ geosite:cn → direct（国内域名直连，{stats['cn']} 条）",
+    ]
+    for name, title, _src in CUSTOM_LISTS:
+        L += [
+            f"# {next(no)} {title}（手工维护，{custom_counts[name]} 条）",
+            f"RULE-SET,{RAW_BASE}/shadowrocket/rules/{name}.list,REJECT",
+            "",
+        ]
+    L += [
+        f"# {next(no)} geosite:cn → direct（国内域名直连，{stats['cn']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/cn.list,DIRECT",
         "",
-        "# ⑦ geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
+        f"# {next(no)} geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
         "GEOIP,CN,DIRECT,no-resolve",
         "",
-        f"# ⑧ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处走 {AI_GROUP_NAME}（{stats['ai']} 条）",
+        f"# {next(no)} geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处走 {AI_GROUP_NAME}（{stats['ai']} 条）",
         f"RULE-SET,{RAW_BASE}/shadowrocket/rules/ai.list,{AI_GROUP_NAME}",
         "",
-        f"# ⑨ port 0-65535 → proxy（兜底）→ {PROXY_GROUP_NAME}（url-test 自动选延迟最低的节点）",
+        f"# {next(no)} port 0-65535 → proxy（兜底）→ {PROXY_GROUP_NAME}（url-test 自动选延迟最低的节点）",
         f"FINAL,{PROXY_GROUP_NAME}",
         "",
         "# —— 与原 Xray 配置的差异 ——",
@@ -305,42 +319,42 @@ def render_conf_inline(
     geosite_rules: dict[str, list[tuple[str, str]]],
     geoip_rules: list[tuple[str, str]],
     regexps: list[str],
-    hongguo_rules: list[tuple[str, str]],
+    custom_rules: dict[str, list[tuple[str, str]]],
 ) -> str:
+    no = iter(CIRCLED)
     L: list[str] = [GENERAL.rstrip(), "", PROXY_GROUP.rstrip(), "", "[Rule]"]
     L += [
-        "# ① 阻断 UDP/443（QUIC） ← Xray: port=443 network=udp → block",
+        f"# {next(no)} 阻断 UDP/443（QUIC） ← Xray: port=443 network=udp → block",
         "AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT",
         "",
-        f"# ② geosite:private → direct（内网域名直连，{len(geosite_rules['private'])} 条）",
+        f"# {next(no)} geosite:private → direct（内网域名直连，{len(geosite_rules['private'])} 条）",
     ]
     L += [f"{rtype},{value},DIRECT" for rtype, value in geosite_rules["private"]]
-    L += ["", f"# ③ geoip:private → direct（内网 IP 直连，{len(geoip_rules)} 段）"]
+    L += ["", f"# {next(no)} geoip:private → direct（内网 IP 直连，{len(geoip_rules)} 段）"]
     L += geoip_lines(geoip_rules, "DIRECT")
     L += [
         "",
-        f"# ④ geosite:category-ads-all → block（广告拦截，{len(geosite_rules['ads'])} 条）",
+        f"# {next(no)} geosite:category-ads-all → block（广告拦截，{len(geosite_rules['ads'])} 条）",
         "#   ⚠ 拦截必须排在 cn 之前：cn 含 zijieapi.com / qznovelvod.com 等宽后缀，排在后面会被先匹配成 DIRECT 放行。",
     ]
     L += [f"{rtype},{value},REJECT" for rtype, value in geosite_rules["ads"]]
-    L += [
-        "",
-        f"# ⑤ 红果短剧精准去广告（手工维护，{len(hongguo_rules)} 条）",
-    ]
-    L += [f"{rtype},{value},REJECT" for rtype, value in hongguo_rules]
-    L += ["", f"# ⑥ geosite:cn → direct（国内域名直连，{len(geosite_rules['cn'])} 条）"]
+    for name, title, _src in CUSTOM_LISTS:
+        rules = custom_rules[name]
+        L += ["", f"# {next(no)} {title}（手工维护，{len(rules)} 条）"]
+        L += [f"{rtype},{value},REJECT" for rtype, value in rules]
+    L += ["", f"# {next(no)} geosite:cn → direct（国内域名直连，{len(geosite_rules['cn'])} 条）"]
     L += [f"{rtype},{value},DIRECT" for rtype, value in geosite_rules["cn"]]
     L += [
         "",
-        "# ⑦ geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
+        f"# {next(no)} geoip:cn → direct（Shadowrocket 内置 GeoIP 库；no-resolve：域名不解析后套 GEOIP，与原 Xray 默认 AsIs 一致）",
         "GEOIP,CN,DIRECT,no-resolve",
         "",
-        f"# ⑧ geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处走 {AI_GROUP_NAME}（{len(geosite_rules['ai'])} 条）",
+        f"# {next(no)} geosite:category-ai-!cn → 原出站 4726490586660054919-proxy-de-admin，此处走 {AI_GROUP_NAME}（{len(geosite_rules['ai'])} 条）",
     ]
     L += [f"{rtype},{value},{AI_GROUP_NAME}" for rtype, value in geosite_rules["ai"]]
     L += [
         "",
-        f"# ⑨ port 0-65535 → proxy（兜底）→ {PROXY_GROUP_NAME}（url-test 自动选延迟最低的节点）",
+        f"# {next(no)} port 0-65535 → proxy（兜底）→ {PROXY_GROUP_NAME}（url-test 自动选延迟最低的节点）",
         f"FINAL,{PROXY_GROUP_NAME}",
         "",
         "# —— 与原 Xray 配置的差异 ——",
@@ -358,16 +372,16 @@ def render_stats(
     regexps: list[str],
     geosite_tag: str,
     geoip_tag: str,
-    hongguo_count: int,
+    custom_counts: dict[str, int],
 ) -> str:
     rows = [
         ("private.list", "geosite:private", stats["private"], "DIRECT"),
         ("private-ip.list", "geoip:private", geoip_count, "DIRECT"),
         ("cn.list", "geosite:cn", stats["cn"], "DIRECT"),
         ("ads.list", "geosite:category-ads-all", stats["ads"], "REJECT"),
-        ("hongguo.list", "手工维护（红果短剧）", hongguo_count, "REJECT"),
-        ("ai.list", "geosite:category-ai-!cn", stats["ai"], AI_GROUP_NAME),
     ]
+    rows += [(f"{name}.list", src, custom_counts[name], "REJECT") for name, _title, src in CUSTOM_LISTS]
+    rows += [("ai.list", "geosite:category-ai-!cn", stats["ai"], AI_GROUP_NAME)]
     L = [
         "| 规则集 | 来源标签 | 条目数 | 策略 |",
         "|---|---|---:|---|",
@@ -447,17 +461,18 @@ def main() -> None:
     geoip_rules = parse_geoip(geoip_txt)
 
     stats = {name: len(rules) for name, rules in geosite_rules.items()}
-    hongguo_rules = parse_custom_list(HONGGUO_FILE)
+    custom_rules = {name: parse_custom_list(RULES_DIR / f"{name}.list") for name, _, _ in CUSTOM_LISTS}
+    custom_counts = {name: len(rules) for name, rules in custom_rules.items()}
 
     contents: dict[Path, str] = {}
     for tag, name, _policy in GEOSITE_TAGS:
         contents[RULES_DIR / f"{name}.list"] = render_list(tag, name, geosite_rules[name])
     contents[RULES_DIR / "private-ip.list"] = render_ip_list(geoip_rules)
-    contents[CONF_REMOTE] = render_conf_remote(geoip_rules, stats, all_regexps, len(hongguo_rules))
-    contents[CONF_INLINE] = render_conf_inline(geosite_rules, geoip_rules, all_regexps, hongguo_rules)
+    contents[CONF_REMOTE] = render_conf_remote(geoip_rules, stats, all_regexps, custom_counts)
+    contents[CONF_INLINE] = render_conf_inline(geosite_rules, geoip_rules, all_regexps, custom_rules)
 
     stats_text = render_stats(
-        stats, len(geoip_rules), all_regexps, geosite_tag, geoip_tag, len(hongguo_rules)
+        stats, len(geoip_rules), all_regexps, geosite_tag, geoip_tag, custom_counts
     )
 
     changed = sum(
@@ -490,7 +505,8 @@ def main() -> None:
     for name in ("private", "cn", "ads", "ai"):
         log(f"  {name}.list: {stats[name]} 条")
     log(f"  private-ip.list: {len(geoip_rules)} 段")
-    log(f"  hongguo.list: {len(hongguo_rules)} 条（手工维护）")
+    for name, _title, _src in CUSTOM_LISTS:
+        log(f"  {name}.list: {custom_counts[name]} 条（手工维护）")
     log(f"  丢弃 regexp: {len(all_regexps)} 条")
     log(f"  变化文件数: {changed}")
 

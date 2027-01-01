@@ -35,6 +35,7 @@
 | `shadowrocket/rules/cn.list` | `geosite:cn` → `DOMAIN-SUFFIX` / `DOMAIN` |
 | `shadowrocket/rules/ads.list` | `geosite:category-ads-all` → `DOMAIN-SUFFIX` / `DOMAIN` |
 | `shadowrocket/rules/hongguo.list` | 红果短剧精准去广告（56 条精确域名，手工维护：穿山甲广告 API / 素材签名 / 插播广告视频 / 埋点） |
+| `shadowrocket/rules/fanqie.list` | 番茄小说精准去广告（67 条精确域名，手工维护：穿山甲广告联盟 / 广告计费调度 / 素材签名 / 插播广告视频 / 埋点） |
 | `shadowrocket/rules/ai.list` | `geosite:category-ai-!cn` → `DOMAIN-SUFFIX` / `DOMAIN` |
 | `scripts/build.py` | 生成脚本：下载最新数据 → v2dat 解包 → 生成规则 |
 | `.github/workflows/update.yml` | 每天自动跟随上游更新规则并递增版本 |
@@ -42,7 +43,7 @@
 
 ## 规则映射（拦截段已提前到 `cn` 之前）
 
-> 为什么拦截要排在 `cn.list` 前面：`cn.list` 来自 `geosite:cn`，里面含 `zijieapi.com`、`qznovelvod.com`、`snssdk.com` 等宽后缀。Shadowrocket 自上而下命中即停，若广告拦截排在 `cn.list` 之后，红果清单 56 条里有 50 条、`ads.list` 916 条里有 449 条会先被 `cn` 匹配成 DIRECT 放行。因此实际顺序为：私有直连 → 广告拦截 → 国内直连 → AI → 兜底。
+> 为什么拦截要排在 `cn.list` 前面：`cn.list` 来自 `geosite:cn`，里面含 `zijieapi.com`、`qznovelvod.com`、`snssdk.com` 等宽后缀。Shadowrocket 自上而下命中即停，若广告拦截排在 `cn.list` 之后，红果清单 56 条里有 50 条、`ads.list` 916 条里有 449 条会先被 `cn` 匹配成 DIRECT 放行。因此实际顺序为：私有直连 → 广告拦截（ads → 红果 → 番茄）→ 国内直连 → AI → 兜底。
 
 | # | 原 Xray 规则 | Shadowrocket 规则 |
 |---|---|---|
@@ -51,10 +52,11 @@
 | 3 | `geoip:private` → `direct` | `RULE-SET,…/private-ip.list,DIRECT`（18 条 `IP-CIDR` / `IP-CIDR6`，均带 `no-resolve`） |
 | 4 | `geosite:category-ads-all` → `block` | `RULE-SET,…/ads.list,REJECT`（提前到 `cn` 之前，否则约一半被 `cn` 抢先放行） |
 | 5 | （新增，非原 Xray 规则）红果短剧去广告 | `RULE-SET,…/hongguo.list,REJECT`（56 条精确域名，手工维护，同样排在 `cn` 之前） |
-| 6 | `geosite:cn` → `direct` | `RULE-SET,…/cn.list,DIRECT` |
-| 7 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT,no-resolve`（Shadowrocket 内置 GeoIP 库；域名不解析后套 GEOIP） |
-| 8 | `geosite:category-ai-!cn` → `4726490586660054919-proxy-de-admin` | `RULE-SET,…/ai.list,AI分组`（`url-test`，按关键词筛节点后自动选延迟最低） |
-| 9 | `port=0-65535` → `proxy` | `FINAL,日常代理`（`[Proxy Group]` 里的 `url-test` 分组，自动选延迟最低的节点） |
+| 6 | （新增，非原 Xray 规则）番茄小说去广告 | `RULE-SET,…/fanqie.list,REJECT`（67 条精确域名，手工维护，排在 `cn` 之前） |
+| 7 | `geosite:cn` → `direct` | `RULE-SET,…/cn.list,DIRECT` |
+| 8 | `geoip:cn` → `direct` | `GEOIP,CN,DIRECT,no-resolve`（Shadowrocket 内置 GeoIP 库；域名不解析后套 GEOIP） |
+| 9 | `geosite:category-ai-!cn` → `4726490586660054919-proxy-de-admin` | `RULE-SET,…/ai.list,AI分组`（`url-test`，按关键词筛节点后自动选延迟最低） |
+| 10 | `port=0-65535` → `proxy` | `FINAL,日常代理`（`[Proxy Group]` 里的 `url-test` 分组，自动选延迟最低的节点） |
 | — | `inboundTag=direct-dns-1/2` → `direct` | 无对应，由 `[General] dns-server` 承担 |
 | — | `inboundTag=dns-module` → `proxy` | 无对应，由 `[General] dns-server` / `fallback-dns-server` 承担 |
 
@@ -107,6 +109,7 @@ AI分组 = url-test,policy-regex-filter=(?i)(美国|新加坡|英国|德国|(?<!
 [Rule]
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/ads.list,REJECT
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/hongguo.list,REJECT
+RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/fanqie.list,REJECT
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/ai.list,PROXY
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/cn.list,DIRECT
 RULE-SET,https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/rules/private.list,DIRECT
@@ -114,11 +117,12 @@ GEOIP,CN,DIRECT,no-resolve
 FINAL,PROXY
 ```
 
-> 注意：`ads.list` / `hongguo.list` 必须写在 `cn.list` 之前，否则其中大量域名会被 `cn` 先匹配成 DIRECT。
+> 注意：`ads.list` / `hongguo.list` / `fanqie.list` 必须写在 `cn.list` 之前，否则其中大量域名会被 `cn` 先匹配成 DIRECT。
 
 ## 与原 Xray 规则的差异
 
 - **红果短剧去广告（新增）**：原 Xray 规则里没有，社区规则库也未收录红果自身广告域名，因此单独新建 `hongguo.list`（56 条精确域名，手工维护，不随上游重建）：合并 `akiralereal/ifansclub-toolkit`、`abclq/home-dns-adblock`、`smithwhere/hongguo-lite` 等来源，覆盖穿山甲广告 API、字节广告接口（`ads3/5-normal-*`）、素材签名域、插播广告视频源（`v*-reading-ad.qznovelvod.com`）与埋点上报。全部为 `DOMAIN`/`DOMAIN-SUFFIX` 精确规则，**不拦** `snssdk.com` / `zijieapi.com` 主域与正片 CDN（`reading-video`）。若出现“看广告得金币/签到”异常，删掉清单第 ④ 段（埋点 13 条）即可；完全不想要就删主配置 ⑤ 那一行。该条与 `ads.list` 都排在 `cn.list` 之前，否则会被 `cn` 的宽后缀抢先直连放行（v1.0.15 修复）。
+- **番茄小说去广告（新增）**：`fanqie.list`（67 条精确域名，手工维护）：合并 `abclq/home-dns-adblock`、`honue/rules`、`zqzess`、`aixi134/fanqie-loon-adblock` 等社区来源，覆盖穿山甲 / Pangle 广告联盟（`pangolin-sdk-toutiao.com`、`pglstatp-toutiao.com`、`pglstatp.com`、`pangle.io`、`ad.toutiao.com`）、广告计费与调度（`ads*/ad/minigame*/tnc*.zijieapi.com`、`dig.bdurl.net`）、素材签名（`p*-ad-sign.byteimg.com`）、插播广告视频（`v*-reading-ad.qznovelvod.com`）、埋点（`fqnovel.com` applog、`i/i-lq/mcs/security-lq/vas-lf-x/tnc3-*.snssdk.com`）与随机广告 CDN。**不拦**正文与风控：`reading.snssdk.com`、`is.snssdk.com`（清单内不含；但 `hongguo.list` 第 ④ 段有 `is.snssdk.com` / `is-lq.snssdk.com` 两条会全局生效，如番茄登录或功能异常先删那两条）、`api*-normal-sinfonline*.fqnovel.com`、`fqnovelpic.com` 图床、`*-reading-video` 正片、`qznovelvod.com` / `fqnovelvod.com` / `byteimg.com` / `snssdk.com` 裸域。番茄阅读页插页广告走 `reading.snssdk.com/reading/commerceapi/` 路径，纯域名规则拦不到（需 MITM 路径规则，未做）；本清单清除的是联盟广告、素材签名、插播广告视频、埋点与广告位调度。如异常可整段删注释标明的分段，或删主配置 ⑥ 那一行。
 - **inboundTag 两条**：是 Xray 内置 DNS 模块的分流（`direct-dns-1/2` 直连解析、`dns-module` 走代理解析）。Shadowrocket 没有入站标签概念，DNS 行为由 `[General]` 的 `dns-server`（国内 DoH 直连解析）与 `fallback-dns-server` 控制，因此不生成对应规则。
 - **regexp 条目**：Shadowrocket 不支持正则域名规则，全部丢弃，条数和内容写在生成配置的末尾注释里。
 - **`4726490586660054919-proxy-de-admin`**：原规则里是特定出站，这里映射为 `AI分组`（`url-test`，只收名称命中 `美国 / 新加坡 / 英国 / 德国 / DE / US` 的节点，组内自动选延迟最低）。改关键词就改 `[Proxy Group]` 里 `AI分组` 那行的 `policy-regex-filter`。
@@ -129,7 +133,7 @@ FINAL,PROXY
 ## 数据更新
 
 - `geosite` 数据跟随 [`v2fly/domain-list-community`](https://github.com/v2fly/domain-list-community) 的 `dlc.dat` 更新；`geoip` 跟随 [`v2fly/geoip`](https://github.com/v2fly/geoip) 更新。
-- `shadowrocket/rules/hongguo.list` 是手工维护清单，生成脚本只读取不覆盖，上游更新不会改动它。
+- `shadowrocket/rules/hongguo.list`、`shadowrocket/rules/fanqie.list` 是手工维护清单，生成脚本只读取不覆盖，上游更新不会改动它们。
 - `.github/workflows/update.yml` 每天检查一次：重新下载最新数据、用 v2dat 解包、重新生成规则；**仅当规则内容变化时**才递增 `VERSION` 的 patch 号、写入下方 Changelog 并提交。
 - 也可手动触发：Actions → Update rules → Run workflow。
 
@@ -152,6 +156,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 | `cn.list` | `geosite:cn` | 6987 | `DIRECT` |
 | `ads.list` | `geosite:category-ads-all` | 905 | `REJECT` |
 | `hongguo.list` | `手工维护（红果短剧）` | 56 | `REJECT` |
+| `fanqie.list` | `手工维护（番茄小说）` | 67 | `REJECT` |
 | `ai.list` | `geosite:category-ai-!cn` | 257 | `AI分组` |
 | 内置 `GEOIP,CN,DIRECT,no-resolve` | `geoip:cn` | — | `DIRECT` |
 
@@ -162,6 +167,7 @@ python scripts/build.py --v2dat /path/to/v2dat --bump   # 有变化时同时递�
 ## 更新日志 (Changelog)
 
 <!-- CHANGELOG:START -->
+- **v1.0.20**（2027-01-02）：新增番茄小说去广告清单 `shadowrocket/rules/fanqie.list`（67 条精确域名，手工维护，合并 abclq/home-dns-adblock、honue/rules、zqzess、aixi134 等社区来源）：穿山甲/Pangle 广告联盟 6 条、广告计费与调度（ads*/minigame*/tnc*.zijieapi.com、dig.bdurl.net）19 条、素材签名与弹窗 7 条、插播广告视频 9 条、fqnovel 埋点 10 条、snssdk 上报 7 条、随机广告 CDN 9 条；不拦正文与风控（reading.snssdk.com、is.snssdk.com、sinfonline、图床/正片/裸域），番茄阅读页插页广告需 MITM 路径规则、纯域名拦不到。主配置在红果后新增 ⑥ `RULE-SET,…/fanqie.list,REJECT`，后续编号顺延（cn→⑦、GEOIP→⑧、AI→⑨、FINAL→⑩），内联版同步展开；`build.py` 把两个手工清单统一成 `CUSTOM_LISTS` 循环；规则页 9 行 → 10 行。
 - **v1.0.19**（2027-01-01）：跟随上游更新规则（geosite `20261231063245` / geoip `202612300344`）。
 - **v1.0.18**（2026-12-31）：跟随上游更新规则（geosite `20261230135531` / geoip `202612300344`）。
 - **v1.0.17**（2026-12-30）：跟随上游更新规则（geosite `20261229083857` / geoip `202612050636`）。

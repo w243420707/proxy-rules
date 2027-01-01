@@ -67,9 +67,9 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">验收清单 · v1.0.15</div>
+    <div class="kicker">验收清单 · v1.0.20</div>
     <h1>上线后照着勾完即可</h1>
-    <p class="lead">本次改动：把广告拦截（ads / 红果）挪到国内直连之前，修掉拦截被 <code>cn.list</code> 抢先放行的问题。先确认文件可访问，再按「远程版 → 分组 → 顺序修复专项 → 功能自测 → 内联兜底 → 自动更新」验收。</p>
+    <p class="lead">本次改动：新增番茄小说去广告清单 <code>fanqie.list</code>（67 条精确域名），主配置红果后多一行拦截；旧版的拦截顺序修复仍在。先确认文件可访问，再按「远程版 → 分组 → 功能自测（重点番茄）→ 内联兜底 → 自动更新」验收。</p>
   </header>
 
   <div class="progress">
@@ -88,14 +88,14 @@
     <h2><span class="stepno">1</span>仓库文件可访问</h2>
     <p class="hint">浏览器或命令行打开下面 5 个链接，都应返回正常内容（HTTP 200，不是 404）。</p>
     <label class="item"><input type="checkbox"><span class="body">主配置可访问<small><code>https://raw.githubusercontent.com/w243420707/proxy-rules/main/shadowrocket/shadowrocket.conf</code></small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">6 个规则集可访问<small><code>…/shadowrocket/rules/</code> 下：<code>private.list</code> · <code>private-ip.list</code> · <code>cn.list</code> · <code>ads.list</code> · <code>hongguo.list</code> · <code>ai.list</code></small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">7 个规则集可访问<small><code>…/shadowrocket/rules/</code> 下：<code>private.list</code> · <code>private-ip.list</code> · <code>cn.list</code> · <code>ads.list</code> · <code>hongguo.list</code> · <code>fanqie.list</code> · <code>ai.list</code></small></span></label>
     <label class="item"><input type="checkbox"><span class="body">内联版可下载<small><code>…/shadowrocket/shadowrocket-inline.conf</code></small></span></label>
   </section>
 
   <section class="card">
     <h2><span class="stepno">2</span>导入远程版配置（推荐）</h2>
     <label class="item"><input type="checkbox"><span class="body">Shadowrocket → 配置 → 添加配置 → 从 URL 下载<small>填入主配置链接；下载完成后点「使用配置」并开启连接。</small></span></label>
-    <label class="item"><input type="checkbox"><span class="body">规则页只显示 9 行<small>应看到 6 条 <code>RULE-SET</code>，自上而下为 private → private-ip → <b>ads → hongguo</b> → cn → ai（拦截在前、直连在后），外加 <code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,日常代理</code>。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">规则页只显示 10 行<small>应看到 7 条 <code>RULE-SET</code>，自上而下为 private → private-ip → <b>ads → hongguo → fanqie</b> → cn → ai（拦截在前、直连在后），外加 <code>AND,((PROTOCOL,UDP),(DST-PORT,443)),REJECT</code>、<code>GEOIP,CN,DIRECT</code>、<code>FINAL,日常代理</code>。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">代理分组页出现「日常代理」<small>组内只应出现名字含 美国 / 新加坡 / 英国 / 德国 / admin，或独立英文词 DE / US 的节点（忽略大小写，不能是 node、plus、update 这类词的一部分）；名称含 剩余 / 到期 / 流量 / 套餐 / 官网 / 重置 的提示节点被排除。类型为 url-test（自动选延迟最低）。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">「日常代理」组内能看到延迟数值并自动选中一个节点<small>等 10–30 秒让它测速；若组内为空，说明没有订阅/节点，先添加节点。可在分组页点「测试」手动触发。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">代理分组页出现「AI分组」<small>组内只应出现名字含 美国 / 新加坡 / 英国 / 德国，或独立英文词 DE / US 的节点（忽略大小写，不能是 node、plus 这类词的一部分）；类型为 url-test，自动选延迟最低。</small></span></label>
@@ -114,18 +114,20 @@
         <tr><td>广告域名</td><td>打开 <code>doubleclick.net</code></td><td><span class="tag t-reject">REJECT</span> 命中 <code>ads.list</code>（在 <code>cn</code> 之前就拦下）</td></tr>
         <tr><td>国内广告子域（本次修复）</td><td>连接日志搜 <code>umeng.com</code> / <code>ad.12306.cn</code> 类请求</td><td><span class="tag t-reject">REJECT</span> 命中 <code>ads.list</code>，不再被 <code>cn.list</code> 抢成 DIRECT</td></tr>
         <tr><td>红果短剧广告（本次修复）</td><td>完全退出红果后重开，刷 2–3 集；日志搜 <code>zijieapi</code> / <code>pangle</code> / <code>qznovelvod</code></td><td><span class="tag t-reject">REJECT</span> 命中 <code>hongguo.list</code>（如 <code>ads3-normal-lf.zijieapi.com</code>、<code>v5-reading-ad.qznovelvod.com</code>）；<code>reading-video</code> 正片仍 DIRECT 正常播放</td></tr>
+        <tr><td>番茄小说广告（本次新增）</td><td>打开番茄小说阅读 1–2 章，出现广告时看日志搜 <code>zijieapi</code> / <code>pangolin</code> / <code>pglstatp</code> / <code>fqnovel.com</code> 上报</td><td><span class="tag t-reject">REJECT</span> 命中 <code>fanqie.list</code>（如 <code>ads5-normal-hl.zijieapi.com</code>、<code>p3-ad-sign.byteimg.com</code>、<code>p6-ad-sign.byteimg.com</code>）；正文阅读、书库、听书、金币签到正常</td></tr>
+        <tr><td>番茄风控/正文不误伤</td><td>日志搜 <code>reading.snssdk.com</code>、<code>api3-normal-sinfonlinea.fqnovel.com</code>、<code>fqnovelpic.com</code></td><td><span class="tag t-direct">DIRECT</span> 命中 <code>cn.list</code>（封面图正常显示，登录/刷新正常）。⚠ 若番茄登录或页面异常，先删 <code>hongguo.list</code> 里的 <code>is.snssdk.com</code> / <code>is-lq.snssdk.com</code> 两条再测</td></tr>
         <tr><td>国内正常服务不受影响</td><td>打开 <code>baidu.com</code> / 微博 / 抖音主域</td><td><span class="tag t-direct">DIRECT</span> 命中 <code>cn.list</code> 或 <code>GEOIP,CN</code>（拦截提前后无误伤）</td></tr>
         <tr><td>AI 服务</td><td>打开 <code>chatgpt.com</code> / <code>claude.ai</code></td><td><span class="tag t-proxy">AI分组</span> 命中 <code>ai.list</code>，走「AI分组」里延迟最低的节点</td></tr>
         <tr><td>其他海外域名</td><td>打开 <code>example.com</code></td><td><span class="tag t-proxy">PROXY</span> 命中 <code>FINAL</code>，走「日常代理」组里延迟最低的节点</td></tr>
         <tr><td>QUIC / UDP 443</td><td>打开 YouTube 播放视频</td><td><span class="tag t-reject">REJECT</span> 命中 <code>AND…(DST-PORT,443)</code>，视频正常走 TCP 播放</td></tr>
       </tbody>
     </table>
-    <label class="item" style="margin-top:8px"><input type="checkbox"><span class="body">以上 10 项全部符合预期<small>可在「首页 → 全局路由 → 配置」并查看「日志 → 连接」确认命中规则名。本次修复后 ads.list 约 449 条、红果清单 50 条从「被 cn 抢先放行」变为真正拦截，部分 App 的统计/广告 SDK 被拦属预期。</small></span></label>
+    <label class="item" style="margin-top:8px"><input type="checkbox"><span class="body">以上 12 项全部符合预期<small>可在「首页 → 全局路由 → 配置」并查看「日志 → 连接」确认命中规则名。番茄阅读页插页广告走 <code>reading.snssdk.com</code> 路径，纯域名拦截不到（需 MITM），属于预期；联盟广告、素材签名、插播广告视频、埋点、广告位调度应被拦掉。</small></span></label>
   </section>
 
   <section class="card">
     <h2><span class="stepno">4</span>内联版兜底（可选）</h2>
-    <label class="item"><input type="checkbox"><span class="body">把 <code>shadowrocket-inline.conf</code> 传到手机，用 Shadowrocket 打开导入<small>它是同一套规则的离线全量版（8235 行），不依赖 GitHub raw。</small></span></label>
+    <label class="item"><input type="checkbox"><span class="body">把 <code>shadowrocket-inline.conf</code> 传到手机，用 Shadowrocket 打开导入<small>它是同一套规则的离线全量版（8425 条规则），不依赖 GitHub raw。</small></span></label>
     <label class="item"><input type="checkbox"><span class="body">启用内联版后，重复第 3 步的抽查（至少 2 项）结果一致<small>用于确认两份配置行为一致。</small></span></label>
   </section>
 
@@ -149,7 +151,7 @@
     var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]'));
     var bar = document.getElementById('bar');
     var pct = document.getElementById('pct');
-    var KEY = 'proxy-rules-checklist-v1015';
+    var KEY = 'proxy-rules-checklist-v1020';
     function render() {
       var done = boxes.filter(function (b) { return b.checked; }).length;
       var p = boxes.length ? Math.round(done * 100 / boxes.length) : 0;

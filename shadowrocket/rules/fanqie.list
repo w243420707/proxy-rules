@@ -1,0 +1,83 @@
+# NAME: fanqie
+# SOURCE: 手工维护 · 合并 abclq/home-dns-adblock / honue/rules / zqzess / aixi134 等社区精确域名
+# TOTAL: 67
+# 说明: 番茄小说（com.dragon.read）去广告清单，全部为精确域名，不含关键字 / 正则 / 整域。
+#       只拦广告、广告视频、埋点；不拦正文与风控：
+#       reading.snssdk.com / is.snssdk.com / api*-normal-sinfonline*.fqnovel.com / fqnovelpic.com 图床 /
+#       *-reading-video 正片 / qznovelvod.com 与 fqnovelvod.com 裸域 / byteimg.com 与 snssdk.com 裸域。
+#       番茄自有阅读页插页走 reading.snssdk.com/reading/commerceapi/ 路径，纯域名规则拦不到（需 MITM，未做）；
+#       本清单清除的是穿山甲联盟广告、广告素材签名、插播广告视频、埋点与广告位调度。
+# ① 穿山甲 / Pangle / 字节广告联盟（6 条）
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com
+DOMAIN-SUFFIX,pglstatp-toutiao.com
+DOMAIN-SUFFIX,pglstatp.com
+DOMAIN-SUFFIX,pangle.io
+DOMAIN-SUFFIX,sf16-static.i18n-pglstatp.com
+DOMAIN-SUFFIX,ad.toutiao.com
+# ② 广告计费 / 广告位调度（19 条，tnc* 为广告位调度，如异常可删这 4 条）
+DOMAIN,ads.zijieapi.com
+DOMAIN,ad.zijieapi.com
+DOMAIN,ads3-normal-hl.zijieapi.com
+DOMAIN,ads3-normal-lf.zijieapi.com
+DOMAIN,ads3-normal-lq.zijieapi.com
+DOMAIN,ads5-normal-hl.zijieapi.com
+DOMAIN,ads5-normal-lf.zijieapi.com
+DOMAIN,ads5-normal-lq.zijieapi.com
+DOMAIN,minigame3-normal-hl.zijieapi.com
+DOMAIN,minigame3-normal-lf.zijieapi.com
+DOMAIN,minigame3-normal-lq.zijieapi.com
+DOMAIN,minigame5-normal-hl.zijieapi.com
+DOMAIN,minigame5-normal-lf.zijieapi.com
+DOMAIN,minigame5-normal-lq.zijieapi.com
+DOMAIN,tnc0-aliec2.zijieapi.com
+DOMAIN,tnc0-alisc1.zijieapi.com
+DOMAIN,tnc3-aliec2.zijieapi.com
+DOMAIN,tnc3-alisc1.zijieapi.com
+DOMAIN,dig.bdurl.net
+# ③ 广告素材签名 / 激励弹窗 / 点击归因（7 条）
+DOMAIN,p3-ad-sign.byteimg.com
+DOMAIN,p6-ad-sign.byteimg.com
+DOMAIN,p9-ad-sign.byteimg.com
+DOMAIN,sf3-ttcdn-tos.pstatp.com
+DOMAIN,praisewindow.ugsdk.cn
+DOMAIN,zlink.ugsdk.cn
+DOMAIN,activity-ag.awemeughun.com
+# ④ 剧集插播广告视频源（9 条，只拦 -reading-ad，正片 -reading-video 放行）
+DOMAIN,v5-reading-ad.qznovelvod.com
+DOMAIN,v6-reading-ad.qznovelvod.com
+DOMAIN,v9-reading-ad.qznovelvod.com
+DOMAIN,v11-reading-ad.qznovelvod.com
+DOMAIN,v13-reading-ad.qznovelvod.com
+DOMAIN,v26-reading-ad.qznovelvod.com
+DOMAIN,v96-reading-ad.qznovelvod.com
+DOMAIN,v5-bd-daily-reading-ad.qznovelvod.com
+DOMAIN,v5-se-sjy-daily-reading-ad.qznovelvod.com
+# ⑤ 番茄埋点上报 fqnovel.com（10 条；金币/签到异常时整段可删）
+DOMAIN,log3-applog-lf.fqnovel.com
+DOMAIN,log5-applog-hl.fqnovel.com
+DOMAIN,log5-applog-lf.fqnovel.com
+DOMAIN,mon3-misc-lf.fqnovel.com
+DOMAIN,mon11-misc-hl.fqnovel.com
+DOMAIN,mon11-misc-lf.fqnovel.com
+DOMAIN,rtlog3-applog-hl.fqnovel.com
+DOMAIN,rtlog3-applog-lf.fqnovel.com
+DOMAIN,rtlog5-applog-hl.fqnovel.com
+DOMAIN,rtlog5-applog-lf.fqnovel.com
+# ⑥ 字节上报 / 归因 snssdk.com（7 条；不含 is.snssdk.com 风控注册）
+DOMAIN,i.snssdk.com
+DOMAIN,i-lq.snssdk.com
+DOMAIN,mcs.snssdk.com
+DOMAIN,security-lq.snssdk.com
+DOMAIN,vas-lf-x.snssdk.com
+DOMAIN,tnc3-alisc1.snssdk.com
+DOMAIN,tnc3-aliec2.snssdk.com
+# ⑦ 随机广告 CDN / 调度（9 条）
+DOMAIN-SUFFIX,comfylink.com
+DOMAIN-SUFFIX,jomoxc.com
+DOMAIN-SUFFIX,ndcpp.com
+DOMAIN-SUFFIX,qrstuvwxyzab.com
+DOMAIN-SUFFIX,wmzfylgdsz.com
+DOMAIN-SUFFIX,wuchuyun.com
+DOMAIN-SUFFIX,xinqiucc.com
+DOMAIN-SUFFIX,ydycdn.com
+DOMAIN-SUFFIX,l2-toutiao-quic-ipv6-ml.gslb.ksyuncdn.com
